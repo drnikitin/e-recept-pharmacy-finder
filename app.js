@@ -1,0 +1,1415 @@
+(() => {
+  "use strict";
+
+  const I18N = {
+    ru: {
+      pageTitle: "Поиск аптек с лицензией на психотропные и наркотические препараты по е-рецепту в Украине",
+      brandTitle: "Аптеки с е-рецептом",
+      brandSub: "Психотропные и наркотические препараты · Украина",
+      heroTitle: "Где купить психотропные и наркотические препараты по е-рецепту",
+      heroLead:
+        "Введите город или область — покажем аптеки с официальной лицензией, реальной историей отпуска за последние 90 дней, прямым телефоном и готовым текстом для отправки пациенту.",
+      cityLabel: "Город, посёлок или область",
+      cityPlaceholder: "Малин, Житомир, Киев, Львов...",
+      drugLabel: "Препарат или действующее вещество (необязательно)",
+      drugPlaceholder: "Сибазон, діазепам, Ксанакс...",
+      nearMeBtn: "Рядом со мной",
+      quickDrugsLabel: "Частые запросы:",
+      progRetail: "Наркотические и психотропные (е-рецепт)",
+      progPalliative: "Паллиативная помощь (опиоиды, «Доступні ліки»)",
+      progCannabis: "Препараты на основе медицинского каннабиса",
+      progAll: "Все контролируемые программы",
+      activeOnlyLabel: "Только с отпуском за последние 90 дней",
+      shareLinkBtn: "Ссылка для пациента",
+      copyListBtn: "Скопировать список",
+      viewList: "Список",
+      viewMap: "На карте",
+      loadMore: "Показать ещё",
+      guideHeading: "Памятка для пациента перед визитом в аптеку",
+      guide1Title: "Позвоните перед поездкой",
+      guide1Text:
+        "Лицензия даёт право продавать препарат, но конкретной дозировки может не быть в момент обращения. Многие аптеки привозят лекарство со склада под ваш рецепт за 1–2 дня.",
+      guide2Title: "Срок действия е-рецепта — 10 дней",
+      guide2Text:
+        "Электронный рецепт на наркотические и психотропные препараты действует 10 календарных дней с даты выписки. Если просрочить — понадобится новый рецепт врача.",
+      guide3Title: "Что взять с собой",
+      guide3Text:
+        "Номер е-рецепта и 4-значный код погашения из SMS (или распечатанную памятку). Выкупить лекарство может как сам пациент, так и его родственник. Допускается частичный отпуск.",
+      footerSources:
+        "Источники данных: открытые реестры НСЗУ (Електронна карта місць відпуску за е-Рецептом) и Держлікслужби / Укрфармагентства (data.gov.ua). Горячая линия НСЗУ: <strong>16-77</strong>.",
+      dataFreshness: (nhsu, dls) => `НСЗУ: ${nhsu || "актуально"} · ДЛС: ${dls || "актуально"}`,
+      footerStats: (total, retail) => `В базе: ${total} отделений (${retail} по программе психотропных/наркотических ЛС)`,
+      loading: "Загрузка базы аптек...",
+      loadError: "Не удалось загрузить базу аптек (data/pharmacies.json). Проверьте, запущен ли сайт через HTTP-сервер.",
+      foundSummary: (count, scope) => `Найдено <strong>${count}</strong> ${pluralRu(count, "аптека", "аптеки", "аптек")}${scope ? ` — ${scope}` : ""}`,
+      statusActive: (cnt) => `Активна · ${cnt} ${pluralRu(cnt, "рецепт", "рецепта", "рецептов")} / 90 дн.`,
+      statusInactive: "Лицензия есть · 0 отпусков за 90 дн.",
+      distanceKm: (km) => `${km < 10 ? km.toFixed(1) : Math.round(km)} км`,
+      lastDispensed: (date) => `Последний отпуск: ${date}`,
+      licenseValid: (exp) => `Лицензия ДЛС до ${exp}`,
+      licenseExtended: "Лицензия ДЛС (продлена на время военного положения)",
+      licenseVerified: "Есть в реестре НСЗУ",
+      innsLabel: "Отпускали за 90 дн.:",
+      btnCall: "Позвонить",
+      btnRoute: "Маршрут",
+      btnCopyOne: "Скопировать для пациента",
+      noPhone: "Телефон не указан",
+      emptyTitle: "По вашему запросу аптек не найдено",
+      emptyDesc:
+        "Попробуйте указать областной центр, убрать фильтр по конкретному препарату или позвонить на бесплатную горячую линию НСЗУ 16-77.",
+      fallbackNearest: (city, count) =>
+        `В н.п. <strong>${escapeHtml(city)}</strong> аптек с выбранной программой в реестре НСЗУ не найдено. Ниже показаны <strong>${count} ближайших лицензированных аптек</strong> (отсортированы по расстоянию):`,
+      fallbackOblast: (city, oblast) =>
+        `В н.п. <strong>${escapeHtml(city)}</strong> аптек с выбранной программой не найдено. Показаны действующие лицензированные аптеки по области (<strong>${escapeHtml(oblast)}</strong>):`,
+      fallbackDrugInCity: (city, drug) =>
+        `В н.п. <strong>${escapeHtml(city)}</strong> есть лицензированные аптеки, но в базе НСЗУ нет отметок об отпуске <strong>«${escapeHtml(drug)}»</strong> за последние 90 дней. Сначала показаны местные аптеки (уточните наличие или заказ со склада по телефону), а ниже — ближайшие аптеки, где <strong>«${escapeHtml(drug)}»</strong> реально отпускался:`,
+      geoBanner: "Показаны ближайшие лицензированные аптеки от вашего текущего местоположения.",
+      geoDenied: "Не удалось получить геолокацию. Введите название города или области вручную.",
+      geoSearching: "Определяем местоположение...",
+      toastCopiedCard: "Контакты аптеки скопированы — можно отправить пациенту",
+      toastCopiedList: "Список аптек скопирован для отправки пациенту",
+      toastCopiedLink: "Ссылка на результаты поиска скопирована",
+      toastNothingToCopy: "Нет аптек для копирования",
+      copyHeaderSingle: "Аптека с лицензией на психотропные/наркотические препараты (е-рецепт):",
+      copyHeaderList: (city, drug) =>
+        `Аптеки с лицензией на психотропные/наркотические препараты (е-рецепт)${city ? ` — ${city}` : ""}${drug ? ` (${drug})` : ""}:`,
+      copyFooter:
+        "Перед визитом лучше позвонить и уточнить наличие нужной дозировки (или возможность заказать со склада). Срок действия е-рецепта — 10 дней; нужен номер рецепта и код погашения из SMS.",
+      suggestionOblast: "Область",
+      suggestionCity: "Населённый пункт",
+      suggestionNearbyCity: "Ближайшие аптеки рядом",
+      suggestionDrug: "Действующее вещество (МНН)",
+    },
+    uk: {
+      pageTitle: "Пошук аптек із ліцензією на психотропні та наркотичні препарати за е-рецептом в Україні",
+      brandTitle: "Аптеки з е-рецептом",
+      brandSub: "Психотропні та наркотичні препарати · Україна",
+      heroTitle: "Де купити психотропні та наркотичні препарати за е-рецептом",
+      heroLead:
+        "Введіть місто або область — покажемо аптеки з офіційною ліцензією, реальною історією відпуску за останні 90 днів, прямим телефоном і готовим текстом для пацієнта.",
+      cityLabel: "Місто, селище або область",
+      cityPlaceholder: "Малин, Житомир, Київ, Львів...",
+      drugLabel: "Препарат або діюча речовина (необов'язково)",
+      drugPlaceholder: "Сибазон, діазепам, Ксанакс...",
+      nearMeBtn: "Поруч зі мною",
+      quickDrugsLabel: "Часті запити:",
+      progRetail: "Наркотичні та психотропні (е-рецепт)",
+      progPalliative: "Паліативна допомога (опіоїди, «Доступні ліки»)",
+      progCannabis: "Препарати на основі медичного канабісу",
+      progAll: "Усі контрольовані програми",
+      activeOnlyLabel: "Лише з відпуском за останні 90 днів",
+      shareLinkBtn: "Посилання для пацієнта",
+      copyListBtn: "Скопіювати список",
+      viewList: "Список",
+      viewMap: "На мапі",
+      loadMore: "Показати ще",
+      guideHeading: "Пам'ятка для пацієнта перед візитом до аптеки",
+      guide1Title: "Зателефонуйте перед поїздкою",
+      guide1Text:
+        "Ліцензія дає право продавати препарат, але потрібного дозування може не бути в момент звернення. Багато аптек замовляють ліки зі складу під ваш рецепт за 1–2 дні.",
+      guide2Title: "Строк дії е-рецепта — 10 днів",
+      guide2Text:
+        "Електронний рецепт на наркотичні та психотропні препарати діє 10 календарних днів з дати виписки. Після завершення строку потрібен новий рецепт лікаря.",
+      guide3Title: "Що взяти із собою",
+      guide3Text:
+        "Номер е-рецепта і 4-значний код погашення з SMS (або роздруковану пам'ятку). Забрати ліки може як сам пацієнт, так і родич. Дозволено частковий відпуск.",
+      footerSources:
+        "Джерела даних: відкриті реєстри НСЗУ (Електронна карта місць відпуску за е-Рецептом) та Держлікслужби / Укрфармагентства (data.gov.ua). Гаряча лінія НСЗУ: <strong>16-77</strong>.",
+      dataFreshness: (nhsu, dls) => `НСЗУ: ${nhsu || "актуально"} · ДЛС: ${dls || "актуально"}`,
+      footerStats: (total, retail) => `У базі: ${total} відділень (${retail} за програмою психотропних/наркотичних ЛЗ)`,
+      loading: "Завантаження бази аптек...",
+      loadError: "Не вдалося завантажити базу аптек (data/pharmacies.json). Перевірте, чи відкрито сайт через HTTP-сервер.",
+      foundSummary: (count, scope) => `Знайдено <strong>${count}</strong> ${pluralUk(count, "аптеку", "аптеки", "аптек")}${scope ? ` — ${scope}` : ""}`,
+      statusActive: (cnt) => `Активна · ${cnt} ${pluralUk(cnt, "рецепт", "рецепти", "рецептів")} / 90 дн.`,
+      statusInactive: "Ліцензія є · 0 відпусків за 90 дн.",
+      distanceKm: (km) => `${km < 10 ? km.toFixed(1) : Math.round(km)} км`,
+      lastDispensed: (date) => `Останній відпуск: ${date}`,
+      licenseValid: (exp) => `Ліцензія ДЛС до ${exp}`,
+      licenseExtended: "Ліцензія ДЛС (продовжена на час воєнного стану)",
+      licenseVerified: "Є в реєстрі НСЗУ",
+      innsLabel: "Відпускали за 90 дн.:",
+      btnCall: "Зателефонувати",
+      btnRoute: "Маршрут",
+      btnCopyOne: "Скопіювати для пацієнта",
+      noPhone: "Телефон не вказано",
+      emptyTitle: "За вашим запитом аптек не знайдено",
+      emptyDesc:
+        "Спробуйте вказати обласний центр, зняти фільтр за конкретним препаратом або зателефонувати на безкоштовну гарячу лінію НСЗУ 16-77.",
+      fallbackNearest: (city, count) =>
+        `У н.п. <strong>${escapeHtml(city)}</strong> аптек із обраною програмою в реєстрі НСЗУ не знайдено. Нижче показані <strong>${count} найближчих ліцензованих аптек</strong> (відсортовано за відстанню):`,
+      fallbackOblast: (city, oblast) =>
+        `У н.п. <strong>${escapeHtml(city)}</strong> аптек із обраною програмою не знайдено. Показано діючі ліцензовані аптеки в області (<strong>${escapeHtml(oblast)}</strong>):`,
+      fallbackDrugInCity: (city, drug) =>
+        `У н.п. <strong>${escapeHtml(city)}</strong> є ліцензовані аптеки, але в базі НСЗУ немає позначок про відпуск <strong>«${escapeHtml(drug)}»</strong> за останні 90 днів. Спочатку показані місцеві аптеки (уточніть наявність або замовлення зі складу телефоном), а нижче — найближчі аптеки, де <strong>«${escapeHtml(drug)}»</strong> реально відпускався:`,
+      geoBanner: "Показано найближчі ліцензовані аптеки від вашого поточного місцезнаходження.",
+      geoDenied: "Не вдалося отримати геолокацію. Введіть назву міста або області вручну.",
+      geoSearching: "Визначаємо місцезнаходження...",
+      toastCopiedCard: "Контакти аптеки скопійовано — можна надіслати пацієнту",
+      toastCopiedList: "Список аптек скопійовано для пацієнта",
+      toastCopiedLink: "Посилання на результати пошуку скопійовано",
+      toastNothingToCopy: "Немає аптек для копіювання",
+      copyHeaderSingle: "Аптека з ліцензією на психотропні/наркотичні препарати (е-рецепт):",
+      copyHeaderList: (city, drug) =>
+        `Аптеки з ліцензією на психотропні/наркотичні препарати (е-рецепт)${city ? ` — ${city}` : ""}${drug ? ` (${drug})` : ""}:`,
+      copyFooter:
+        "Перед візитом краще зателефонувати та уточнити наявність потрібного дозування (або можливість замовити зі складу). Строк дії е-рецепта — 10 днів; потрібен номер рецепта і код погашення з SMS.",
+      suggestionOblast: "Область",
+      suggestionCity: "Населений пункт",
+      suggestionNearbyCity: "Найближчі аптеки поруч",
+      suggestionDrug: "Діюча речовина (МНН)",
+    },
+  };
+
+  // Русскоязычные и устаревшие названия городов и областей -> официальные украинские названия в реестре НСЗУ
+  const LOCATION_ALIASES = {
+    киев: "київ",
+    киеве: "київ",
+    киевская: "київська",
+    харьков: "харків",
+    харьковская: "харківська",
+    одесса: "одеса",
+    одесская: "одеська",
+    днепр: "дніпро",
+    днепропетровск: "дніпро",
+    днепропетровская: "дніпропетровська",
+    львов: "львів",
+    львовская: "львівська",
+    запорожье: "запоріжжя",
+    запорожская: "запорізька",
+    николаев: "миколаїв",
+    николаевская: "миколаївська",
+    винница: "вінниця",
+    винницкая: "вінницька",
+    ровно: "рівне",
+    ровненская: "рівненська",
+    чернигов: "чернігів",
+    черниговская: "чернігівська",
+    черновцы: "чернівці",
+    черновицкая: "чернівецька",
+    черкассы: "черкаси",
+    черкасская: "черкаська",
+    кропивницкий: "кропивницький",
+    кировоград: "кропивницький",
+    кировоградская: "кіровоградська",
+    тернополь: "тернопіль",
+    тернопольская: "тернопільська",
+    "ивано-франковск": "івано-франківськ",
+    "ивано франковск": "івано-франківськ",
+    "ивано-франковская": "івано-франківська",
+    хмельницкий: "хмельницький",
+    хмельницкая: "хмельницька",
+    луцк: "луцьк",
+    волынская: "волинська",
+    закарпатская: "закарпатська",
+    житомирская: "житомирська",
+    сумская: "сумська",
+    сумы: "суми",
+    полтавская: "полтавська",
+    херсонская: "херсонська",
+    донецкая: "донецька",
+    "кривой рог": "кривий ріг",
+    "белая церковь": "біла церква",
+    кременчуг: "кременчук",
+    каменское: "кам'янське",
+    днепродзержинск: "кам'янське",
+    "новоград-волынский": "звягель",
+    "новоград волынский": "звягель",
+    краматорск: "краматорськ",
+    славянск: "слов'янськ",
+    бровары: "бровари",
+    борисполь: "бориспіль",
+    ирпень: "ірпінь",
+    вышгород: "вишгород",
+    фастов: "фастів",
+    бердичев: "бердичів",
+    коростышев: "коростишів",
+    радомышль: "радомишль",
+    олевск: "олевськ",
+    дрогобыч: "дрогобич",
+    коломыя: "коломия",
+    смела: "сміла",
+    нежин: "ніжин",
+    ахтырка: "охтирка",
+    измаил: "ізмаїл",
+    черноморск: "чорноморськ",
+    никополь: "нікополь",
+    новомосковск: "самар",
+    "каменец-подольский": "кам'янець-подільський",
+    "каменец подольский": "кам'янець-подільський",
+    миргород: "миргород",
+    лубны: "лубни",
+    прилуки: "прилуки",
+    конотоп: "конотоп",
+    шостка: "шостка",
+    вознесенск: "вознесенськ",
+    первомайск: "первомайськ",
+    южноукраинск: "південноукраїнськ",
+    умань: "умань",
+    обухов: "обухів",
+    васильков: "васильків",
+    бородянка: "бородянка",
+    иванков: "іванків",
+  };
+
+  // Справочник координат популярных городов/городков, где может не быть своей лицензированной аптеки,
+  // чтобы мгновенно показать ближайшие аптеки с точным расстоянием в км.
+  const EXTRA_SETTLEMENTS = [
+    { city: "Ірпінь", oblast: "КИЇВСЬКА", lat: 50.5218, lng: 30.2506 },
+    { city: "Буча", oblast: "КИЇВСЬКА", lat: 50.5434, lng: 30.212 },
+    { city: "Бровари", oblast: "КИЇВСЬКА", lat: 50.5111, lng: 30.7903 },
+    { city: "Вишгород", oblast: "КИЇВСЬКА", lat: 50.5836, lng: 30.4864 },
+    { city: "Вишневе", oblast: "КИЇВСЬКА", lat: 50.3869, lng: 30.3692 },
+    { city: "Боярка", oblast: "КИЇВСЬКА", lat: 50.3193, lng: 30.2966 },
+    { city: "Васильків", oblast: "КИЇВСЬКА", lat: 50.1783, lng: 30.3204 },
+    { city: "Обухів", oblast: "КИЇВСЬКА", lat: 50.11, lng: 30.6225 },
+    { city: "Фастів", oblast: "КИЇВСЬКА", lat: 50.0793, lng: 29.9182 },
+    { city: "Макарів", oblast: "КИЇВСЬКА", lat: 50.4642, lng: 29.8117 },
+    { city: "Бородянка", oblast: "КИЇВСЬКА", lat: 50.6442, lng: 29.9324 },
+    { city: "Іванків", oblast: "КИЇВСЬКА", lat: 50.9333, lng: 29.9 },
+    { city: "Переяслав", oblast: "КИЇВСЬКА", lat: 50.065, lng: 31.4422 },
+    { city: "Славутич", oblast: "КИЇВСЬКА", lat: 51.522, lng: 30.751 },
+    { city: "Яготин", oblast: "КИЇВСЬКА", lat: 50.2564, lng: 31.7817 },
+    { city: "Чорноморськ", oblast: "ОДЕСЬКА", lat: 46.3017, lng: 30.6569 },
+    { city: "Південне", oblast: "ОДЕСЬКА", lat: 46.6238, lng: 31.1011 },
+    { city: "Трускавець", oblast: "ЛЬВІВСЬКА", lat: 49.2775, lng: 23.5061 },
+    { city: "Стрий", oblast: "ЛЬВІВСЬКА", lat: 49.2623, lng: 23.8502 },
+    { city: "Дрогобич", oblast: "ЛЬВІВСЬКА", lat: 49.3504, lng: 23.5055 },
+    { city: "Шептицький", oblast: "ЛЬВІВСЬКА", lat: 50.3867, lng: 24.2289 },
+    { city: "Яремче", oblast: "ІВАНО-ФРАНКІВСЬКА", lat: 48.45, lng: 24.5522 },
+    { city: "Калуш", oblast: "ІВАНО-ФРАНКІВСЬКА", lat: 49.0269, lng: 24.3656 },
+    { city: "Коломия", oblast: "ІВАНО-ФРАНКІВСЬКА", lat: 48.5306, lng: 25.0403 },
+    { city: "Мукачево", oblast: "ЗАКАРПАТСЬКА", lat: 48.4414, lng: 22.7178 },
+    { city: "Хуст", oblast: "ЗАКАРПАТСЬКА", lat: 48.1814, lng: 23.2978 },
+    { city: "Кам'янець-Подільський", oblast: "ХМЕЛЬНИЦЬКА", lat: 48.6833, lng: 26.5833 },
+    { city: "Шепетівка", oblast: "ХМЕЛЬНИЦЬКА", lat: 50.1833, lng: 27.0667 },
+    { city: "Нетішин", oblast: "ХМЕЛЬНИЦЬКА", lat: 50.33, lng: 26.64 },
+    { city: "Ковель", oblast: "ВОЛИНСЬКА", lat: 51.212, lng: 24.7097 },
+    { city: "Володимир", oblast: "ВОЛИНСЬКА", lat: 50.8481, lng: 24.3222 },
+    { city: "Нововолинськ", oblast: "ВОЛИНСЬКА", lat: 50.7272, lng: 24.1653 },
+    { city: "Дубно", oblast: "РІВНЕНСЬКА", lat: 50.4169, lng: 25.7344 },
+    { city: "Сарни", oblast: "РІВНЕНСЬКА", lat: 51.3375, lng: 26.6019 },
+    { city: "Вараш", oblast: "РІВНЕНСЬКА", lat: 51.3444, lng: 25.8508 },
+    { city: "Умань", oblast: "ЧЕРКАСЬКА", lat: 48.7487, lng: 30.2215 },
+    { city: "Сміла", oblast: "ЧЕРКАСЬКА", lat: 49.2228, lng: 31.8731 },
+    { city: "Канів", oblast: "ЧЕРКАСЬКА", lat: 49.7547, lng: 31.4556 },
+    { city: "Кременчук", oblast: "ПОЛТАВСЬКА", lat: 49.0658, lng: 33.41 },
+    { city: "Миргород", oblast: "ПОЛТАВСЬКА", lat: 49.9658, lng: 33.6114 },
+    { city: "Лубни", oblast: "ПОЛТАВСЬКА", lat: 50.0161, lng: 32.9994 },
+    { city: "Ніжин", oblast: "ЧЕРНІГІВСЬКА", lat: 51.0481, lng: 31.8869 },
+    { city: "Прилуки", oblast: "ЧЕРНІГІВСЬКА", lat: 50.5886, lng: 32.3878 },
+    { city: "Конотоп", oblast: "СУМСЬКА", lat: 51.2403, lng: 33.2026 },
+    { city: "Шостка", oblast: "СУМСЬКА", lat: 51.8631, lng: 33.4697 },
+    { city: "Охтирка", oblast: "СУМСЬКА", lat: 50.3106, lng: 34.8989 },
+    { city: "Павлоград", oblast: "ДНІПРОПЕТРОВСЬКА", lat: 48.5343, lng: 35.871 },
+    { city: "Нікополь", oblast: "ДНІПРОПЕТРОВСЬКА", lat: 47.5712, lng: 34.3964 },
+    { city: "Самар", oblast: "ДНІПРОПЕТРОВСЬКА", lat: 48.6378, lng: 35.2286 },
+    { city: "Жовті Води", oblast: "ДНІПРОПЕТРОВСЬКА", lat: 48.3489, lng: 33.5025 },
+    { city: "Лозова", oblast: "ХАРКІВСЬКА", lat: 48.8894, lng: 36.3175 },
+    { city: "Чугуїв", oblast: "ХАРКІВСЬКА", lat: 49.8358, lng: 36.6864 },
+    { city: "Олександрія", oblast: "КІРОВОГРАДСЬКА", lat: 48.6688, lng: 33.1159 },
+    { city: "Світловодськ", oblast: "КІРОВОГРАДСЬКА", lat: 49.0511, lng: 33.2067 },
+    { city: "Вознесенськ", oblast: "МИКОЛАЇВСЬКА", lat: 47.5647, lng: 31.3372 },
+    { city: "Первомайськ", oblast: "МИКОЛАЇВСЬКА", lat: 48.0442, lng: 30.8506 },
+    { city: "Південноукраїнськ", oblast: "МИКОЛАЇВСЬКА", lat: 47.8219, lng: 31.1833 },
+    { city: "Жмеринка", oblast: "ВІННИЦЬКА", lat: 49.0384, lng: 28.1056 },
+    { city: "Могилів-Подільський", oblast: "ВІННИЦЬКА", lat: 48.445, lng: 27.7981 },
+    { city: "Хмільник", oblast: "ВІННИЦЬКА", lat: 49.5569, lng: 27.9572 },
+    { city: "Козятин", oblast: "ВІННИЦЬКА", lat: 49.7167, lng: 28.8333 },
+    { city: "Радомишль", oblast: "ЖИТОМИРСЬКА", lat: 50.4956, lng: 29.2336 },
+    { city: "Коростишів", oblast: "ЖИТОМИРСЬКА", lat: 50.3167, lng: 29.0583 },
+    { city: "Баранівка", oblast: "ЖИТОМИРСЬКА", lat: 50.2964, lng: 27.6656 },
+    { city: "Чуднів", oblast: "ЖИТОМИРСЬКА", lat: 50.0528, lng: 28.0972 },
+    { city: "Хорошів", oblast: "ЖИТОМИРСЬКА", lat: 50.5975, lng: 28.4414 },
+  ];
+
+  const state = {
+    lang: "ru",
+    data: null,
+    pharmacies: [],
+    innsMeta: [],
+    cityIndex: [],
+    cityQuery: "",
+    drugQuery: "",
+    selectedInn: "",
+    program: "retail",
+    activeOnly: false,
+    view: "list",
+    userCoords: null,
+    visibleCount: 30,
+    lastRendered: [],
+    map: null,
+    markersLayer: null,
+  };
+
+  // DOM
+  const els = {
+    cityInput: document.getElementById("city-input"),
+    cityClear: document.getElementById("city-clear"),
+    citySuggestions: document.getElementById("city-suggestions"),
+    drugInput: document.getElementById("drug-input"),
+    drugClear: document.getElementById("drug-clear"),
+    drugSuggestions: document.getElementById("drug-suggestions"),
+    geoBtn: document.getElementById("geo-btn"),
+    quickDrugs: document.getElementById("quick-drugs"),
+    programSelect: document.getElementById("program-select"),
+    activeOnlyCheckbox: document.getElementById("active-only-checkbox"),
+    copyLinkBtn: document.getElementById("copy-link-btn"),
+    copyListBtn: document.getElementById("copy-list-btn"),
+    resultsSummary: document.getElementById("results-summary"),
+    noticeBanner: document.getElementById("notice-banner"),
+    mapWrapper: document.getElementById("map-wrapper"),
+    cardsList: document.getElementById("cards-list"),
+    loadMoreWrap: document.getElementById("load-more-wrap"),
+    loadMoreBtn: document.getElementById("load-more-btn"),
+    viewListBtn: document.getElementById("view-list-btn"),
+    viewMapBtn: document.getElementById("view-map-btn"),
+    dataFreshness: document.getElementById("data-freshness"),
+    footerStats: document.getElementById("footer-stats"),
+    langUk: document.getElementById("lang-uk"),
+    langRu: document.getElementById("lang-ru"),
+    toast: document.getElementById("toast"),
+  };
+
+  // Utilities
+  function t(key, ...args) {
+    const val = I18N[state.lang][key];
+    return typeof val === "function" ? val(...args) : val;
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function pluralRu(n, one, few, many) {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+    return many;
+  }
+
+  function pluralUk(n, one, few, many) {
+    return pluralRu(n, one, few, many);
+  }
+
+  // Нормализация для двуязычного поиска (УКР / РУС)
+  function normalizeText(str) {
+    if (!str) return "";
+    let s = String(str)
+      .toLowerCase()
+      .replace(/[’ʼ`']/g, "'")
+      .replace(/ё/g, "е")
+      .replace(/ґ/g, "г")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (LOCATION_ALIASES[s]) {
+      s = LOCATION_ALIASES[s];
+    }
+    return s;
+  }
+
+  // Фонетический ключ (уравнивает и/ы/і/ї, е/є/э) для нечёткого RU↔UA совпадения
+  function phoneticKey(str) {
+    return normalizeText(str)
+      .replace(/^(м\.|с\.|сел\.|смт\.?|г\.|обл\.?)\s*/i, "")
+      .replace(/[ііїыи]/g, "и")
+      .replace(/[єеэ]/g, "е")
+      .replace(/['\-.,]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function formatTitleCase(str) {
+    if (!str) return "";
+    const keepUpper = new Set(["КП", "ПП", "ТОВ", "ФОП", "ПРАТ", "АТ", "ЖМР", "КМР", "ЦМА", "ЦРА", "АМР", "ЛЗ", "МНН", "НСЗУ", "ДЛС", "ІС", "IC"]);
+    return String(str)
+      .split(/(\s+|-|")/)
+      .map((part) => {
+        if (!part || /^[\s"-]+$/.test(part)) return part;
+        const upper = part.toUpperCase();
+        if (keepUpper.has(upper)) return upper;
+        if (/^(м\.|с\.|сел\.|смт\.?|вул\.|пр\.|просп\.|пл\.|бул\.|пров\.|обл\.|р-н)$/i.test(part)) {
+          return part.toLowerCase();
+        }
+        if (part === part.toUpperCase() && part.length > 1) {
+          return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+        }
+        return part;
+      })
+      .join("");
+  }
+
+  function formatOblastName(oblast) {
+    if (!oblast) return "";
+    if (oblast.toUpperCase() === "М.КИЇВ") return "м. Київ";
+    return formatTitleCase(oblast) + " обл.";
+  }
+
+  function formatPhone(raw) {
+    if (!raw) return "";
+    const digits = raw.replace(/\D/g, "");
+    if (digits.length === 12 && digits.startsWith("380800")) {
+      return `0 800 ${digits.slice(6, 8)} ${digits.slice(8, 10)} ${digits.slice(10, 12)}`;
+    }
+    if (digits.length === 12 && digits.startsWith("380")) {
+      return `+380 ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8, 10)} ${digits.slice(10, 12)}`;
+    }
+    return raw;
+  }
+
+  function formatDateUa(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "";
+    const [y, m, d] = iso.split("-");
+    return `${d}.${m}.${y}`;
+  }
+
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    const R = 6371;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2600);
+  }
+
+  async function copyToClipboard(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {
+      // Fallback below
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  // Язык
+  function applyLanguage() {
+    document.documentElement.lang = state.lang;
+    document.title = t("pageTitle");
+    els.langUk.classList.toggle("active", state.lang === "uk");
+    els.langRu.classList.toggle("active", state.lang === "ru");
+
+    document.querySelectorAll("[data-i18n]").forEach((node) => {
+      const key = node.getAttribute("data-i18n");
+      if (!I18N[state.lang][key]) return;
+      if (key === "footerSources") {
+        node.innerHTML = t(key);
+      } else {
+        node.textContent = t(key);
+      }
+    });
+
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
+      const key = node.getAttribute("data-i18n-placeholder");
+      if (I18N[state.lang][key]) {
+        node.setAttribute("placeholder", t(key));
+      }
+    });
+
+    if (state.data) {
+      const m = state.data.meta;
+      els.dataFreshness.textContent = t("dataFreshness", m.nhsu_updated_at, formatDateUa(m.dls_updated_at));
+      els.footerStats.textContent = t("footerStats", m.total_pharmacies, m.retail_controlled_count);
+      render();
+    }
+  }
+
+  // Построение индекса городов и областей для мгновенного автодополнения
+  function buildIndexes() {
+    const cityMap = new Map();
+    const oblastMap = new Map();
+
+    for (const p of state.pharmacies) {
+      if (p.oblast) {
+        const oKey = p.oblast.toUpperCase();
+        if (!oblastMap.has(oKey)) {
+          oblastMap.set(oKey, {
+            type: "oblast",
+            label: formatOblastName(p.oblast),
+            raw: p.oblast,
+            oblast: p.oblast,
+            key: phoneticKey(p.oblast),
+            count: 0,
+            retailCount: 0,
+          });
+        }
+        const oObj = oblastMap.get(oKey);
+        oObj.count += 1;
+        if (p.flags && p.flags.retail) oObj.retailCount += 1;
+      }
+
+      if (p.city) {
+        const cKey = `${p.oblast}|${p.city}`.toUpperCase();
+        if (!cityMap.has(cKey)) {
+          cityMap.set(cKey, {
+            type: "city",
+            label: formatTitleCase(p.city),
+            sub: formatOblastName(p.oblast),
+            raw: p.city,
+            oblast: p.oblast,
+            key: phoneticKey(p.city),
+            latSum: 0,
+            lngSum: 0,
+            coordCnt: 0,
+            count: 0,
+            retailCount: 0,
+          });
+        }
+        const cObj = cityMap.get(cKey);
+        cObj.count += 1;
+        if (p.flags && p.flags.retail) cObj.retailCount += 1;
+        if (p.lat && p.lng) {
+          cObj.latSum += p.lat;
+          cObj.lngSum += p.lng;
+          cObj.coordCnt += 1;
+        }
+      }
+    }
+
+    const index = [];
+    for (const c of cityMap.values()) {
+      c.lat = c.coordCnt ? c.latSum / c.coordCnt : null;
+      c.lng = c.coordCnt ? c.lngSum / c.coordCnt : null;
+      index.push(c);
+    }
+    for (const o of oblastMap.values()) {
+      if (o.raw !== "М.КИЇВ") index.push(o);
+    }
+
+    // Добавляем дополнительные города, которых нет в реестре НСЗУ, чтобы работал умный поиск ближайших
+    const existingKeys = new Set(index.filter((x) => x.type === "city").map((x) => x.key));
+    for (const ex of EXTRA_SETTLEMENTS) {
+      const k = phoneticKey(ex.city);
+      if (!existingKeys.has(k)) {
+        index.push({
+          type: "extra_city",
+          label: ex.city,
+          sub: formatOblastName(ex.oblast),
+          raw: ex.city,
+          oblast: ex.oblast,
+          key: k,
+          lat: ex.lat,
+          lng: ex.lng,
+          count: 0,
+          retailCount: 0,
+        });
+      }
+    }
+
+    index.sort((a, b) => b.retailCount - a.retailCount || b.count - a.count || a.label.localeCompare(b.label, "uk"));
+    state.cityIndex = index;
+  }
+
+  // Сопоставление введённого препарата (торговое название / МНН) с МНН из базы НСЗУ
+  function resolveDrugInn(rawQuery) {
+    const q = normalizeText(rawQuery);
+    if (!q) return "";
+    const qPhon = phoneticKey(q);
+
+    for (const item of state.innsMeta) {
+      if (item.inn === q || phoneticKey(item.inn) === qPhon) return item.inn;
+      for (const syn of item.synonyms || []) {
+        if (syn === q || phoneticKey(syn) === qPhon) return item.inn;
+      }
+    }
+    // Частичное совпадение (если ввели начало слова, напр. "сибаз" или "ксан")
+    if (qPhon.length >= 3) {
+      for (const item of state.innsMeta) {
+        if (phoneticKey(item.inn).includes(qPhon)) return item.inn;
+        for (const syn of item.synonyms || []) {
+          if (phoneticKey(syn).includes(qPhon)) return item.inn;
+        }
+      }
+    }
+    return "";
+  }
+
+  function matchesProgram(p) {
+    if (state.program === "all") return true;
+    if (state.program === "retail") return Boolean(p.flags && (p.flags.retail || p.flags.privileged));
+    if (state.program === "palliative") return Boolean(p.flags && p.flags.palliative);
+    if (state.program === "cannabis") return Boolean(p.flags && p.flags.cannabis);
+    return true;
+  }
+
+  function programCount(p) {
+    if (state.program === "retail" && typeof p.cnt90_retail === "number" && p.cnt90_retail > 0) {
+      return p.cnt90_retail;
+    }
+    return p.cnt90 || 0;
+  }
+
+  // Основная фильтрация с умным фолбэком по расстоянию / области
+  function computeResults() {
+    const basePool = state.pharmacies.filter((p) => {
+      if (!matchesProgram(p)) return false;
+      if (state.activeOnly && !p.active) return false;
+      return true;
+    });
+
+    const resolvedInn = state.selectedInn || resolveDrugInn(state.drugQuery);
+    const rawCity = state.cityQuery.trim();
+    const normCity = normalizeText(rawCity);
+    const phonCity = phoneticKey(rawCity);
+
+    let noticeHtml = "";
+    let scopeLabel = "";
+    let results = [];
+
+    // 1. Геолокация (если активна и город не задан)
+    if (state.userCoords && !rawCity) {
+      const pool = resolvedInn ? basePool.filter((p) => p.inns.includes(resolvedInn)) : basePool;
+      results = pool
+        .filter((p) => p.lat && p.lng)
+        .map((p) => ({
+          ...p,
+          distanceKm: haversineKm(state.userCoords.lat, state.userCoords.lng, p.lat, p.lng),
+        }))
+        .sort((a, b) => a.distanceKm - b.distanceKm)
+        .slice(0, 60);
+      noticeHtml = t("geoBanner");
+      return { results, noticeHtml, scopeLabel, resolvedInn };
+    }
+
+    // 2. Поиск по городу / области / улице
+    if (rawCity) {
+      // Проверяем точное совпадение с городом/областью из индекса
+      const exactCityObj =
+        state.cityIndex.find((x) => x.type !== "oblast" && x.key === phonCity) ||
+        state.cityIndex.find((x) => x.type === "oblast" && (x.key === phonCity || phoneticKey(x.label) === phonCity));
+
+      let locationMatches = [];
+      let matchedCityCoords = null;
+      let matchedOblast = null;
+
+      if (exactCityObj && exactCityObj.type === "oblast") {
+        locationMatches = basePool.filter((p) => p.oblast === exactCityObj.raw);
+        scopeLabel = exactCityObj.label;
+        matchedOblast = exactCityObj.raw;
+      } else if (exactCityObj && exactCityObj.type === "city") {
+        locationMatches = basePool.filter((p) => phoneticKey(p.city) === exactCityObj.key);
+        scopeLabel = exactCityObj.label;
+        matchedOblast = exactCityObj.oblast;
+        if (exactCityObj.lat && exactCityObj.lng) {
+          matchedCityCoords = { lat: exactCityObj.lat, lng: exactCityObj.lng };
+        }
+      } else if (exactCityObj && exactCityObj.type === "extra_city") {
+        locationMatches = [];
+        scopeLabel = exactCityObj.label;
+        matchedOblast = exactCityObj.oblast;
+        matchedCityCoords = { lat: exactCityObj.lat, lng: exactCityObj.lng };
+      } else {
+        // Сначала пробуем совпадение по городу/области/громаде (чтобы "Малин" не ловил "вул. Малиновського")
+        const cityPrefMatches = basePool.filter(
+          (p) =>
+            phoneticKey(p.city).startsWith(phonCity) ||
+            phoneticKey(p.oblast).startsWith(phonCity) ||
+            phoneticKey(p.hromada).startsWith(phonCity)
+        );
+        if (cityPrefMatches.length > 0) {
+          locationMatches = cityPrefMatches;
+          scopeLabel = rawCity;
+        } else {
+          // Если по городам не найдено — пробуем подстроку в городе/адресе/названии аптеки
+          locationMatches = basePool.filter(
+            (p) =>
+              phoneticKey(p.city).includes(phonCity) ||
+              phoneticKey(p.address).includes(phonCity) ||
+              phoneticKey(p.name).includes(phonCity) ||
+              phoneticKey(p.entity).includes(phonCity) ||
+              normalizeText(p.address).includes(normCity)
+          );
+          scopeLabel = rawCity;
+        }
+      }
+
+      // Применяем фильтр по препарату (МНН)
+      if (resolvedInn) {
+        const drugMatches = locationMatches.filter((p) => p.inns.includes(resolvedInn));
+
+        if (drugMatches.length > 0) {
+          results = drugMatches;
+        } else if (locationMatches.length > 0) {
+          // В городе есть лицензированные аптеки, но именно это МНН за 90 дней не отмечено:
+          // показываем местные аптеки + ближайшие, где это МНН отпускалось!
+          noticeHtml = t("fallbackDrugInCity", scopeLabel || rawCity, resolvedInn);
+          const refLat = matchedCityCoords ? matchedCityCoords.lat : locationMatches[0].lat;
+          const refLng = matchedCityCoords ? matchedCityCoords.lng : locationMatches[0].lng;
+
+          const localIds = new Set(locationMatches.map((p) => p.id));
+          let nearbyWithDrug = basePool
+            .filter((p) => !localIds.has(p.id) && p.inns.includes(resolvedInn) && p.lat && p.lng);
+
+          if (refLat && refLng) {
+            nearbyWithDrug = nearbyWithDrug
+              .map((p) => ({ ...p, distanceKm: haversineKm(refLat, refLng, p.lat, p.lng) }))
+              .sort((a, b) => a.distanceKm - b.distanceKm)
+              .slice(0, 10);
+          } else {
+            nearbyWithDrug = nearbyWithDrug.slice(0, 10);
+          }
+          results = [...locationMatches, ...nearbyWithDrug];
+        } else if (matchedCityCoords) {
+          // В городке вообще нет аптек — ищем ближайшие с этим МНН по расстоянию
+          const poolWithDrug = basePool.filter((p) => p.inns.includes(resolvedInn) && p.lat && p.lng);
+          const nearest = poolWithDrug
+            .map((p) => ({
+              ...p,
+              distanceKm: haversineKm(matchedCityCoords.lat, matchedCityCoords.lng, p.lat, p.lng),
+            }))
+            .sort((a, b) => a.distanceKm - b.distanceKm)
+            .slice(0, 15);
+          results = nearest;
+          if (nearest.length > 0) {
+            noticeHtml = t("fallbackNearest", scopeLabel || rawCity, nearest.length);
+          }
+        }
+      } else {
+        // Препарат не указан
+        if (locationMatches.length > 0) {
+          results = locationMatches;
+        } else if (matchedCityCoords) {
+          // Умный фолбэк: ближайшие лицензированные аптеки по координатам!
+          const nearest = basePool
+            .filter((p) => p.lat && p.lng)
+            .map((p) => ({
+              ...p,
+              distanceKm: haversineKm(matchedCityCoords.lat, matchedCityCoords.lng, p.lat, p.lng),
+            }))
+            .sort((a, b) => a.distanceKm - b.distanceKm)
+            .slice(0, 15);
+          results = nearest;
+          if (nearest.length > 0) {
+            noticeHtml = t("fallbackNearest", scopeLabel || rawCity, nearest.length);
+          }
+        } else if (matchedOblast) {
+          const oblMatches = basePool.filter((p) => p.oblast === matchedOblast);
+          results = oblMatches;
+          if (oblMatches.length > 0) {
+            noticeHtml = t("fallbackOblast", scopeLabel || rawCity, formatOblastName(matchedOblast));
+          }
+        }
+      }
+    } else {
+      // Город не введён — показываем по всей Украине (с фильтром по препарату, если указан)
+      results = resolvedInn ? basePool.filter((p) => p.inns.includes(resolvedInn)) : basePool;
+    }
+
+    // Если расстояние уже задано на всех элементах, сохраняем сортировку по расстоянию,
+    // иначе сортируем: активные выше -> больше отпусков -> алфавит.
+    const allHaveDist = results.length > 0 && results.every((r) => typeof r.distanceKm === "number");
+    if (!allHaveDist && !noticeHtml.includes("fallbackDrugInCity")) {
+      results = [...results].sort((a, b) => {
+        const aLocal = typeof a.distanceKm !== "number" ? 0 : 1;
+        const bLocal = typeof b.distanceKm !== "number" ? 0 : 1;
+        if (aLocal !== bLocal) return aLocal - bLocal;
+        if (aLocal === 1) return a.distanceKm - b.distanceKm;
+        if (a.active !== b.active) return a.active ? -1 : 1;
+        return programCount(b) - programCount(a);
+      });
+    }
+
+    return { results, noticeHtml, scopeLabel, resolvedInn };
+  }
+
+  function formatCopyMessageForCard(p, resolvedInn) {
+    const lines = [
+      t("copyHeaderSingle"),
+      `${p.name} (${formatTitleCase(p.entity)})`,
+      `${state.lang === "uk" ? "Адреса" : "Адрес"}: ${formatTitleCase(p.address)}`,
+    ];
+    if (p.phone) {
+      lines.push(`${state.lang === "uk" ? "Телефон" : "Телефон"}: ${p.phone}`);
+    }
+    if (p.lat && p.lng) {
+      lines.push(`${state.lang === "uk" ? "Карта" : "Карта"}: https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`);
+    }
+    if (resolvedInn && p.inns.includes(resolvedInn)) {
+      lines.push(
+        state.lang === "uk"
+          ? `За даними НСЗУ аптека відпускала «${resolvedInn}» за останні 90 днів.`
+          : `По данным НСЗУ аптека отпускала «${resolvedInn}» за последние 90 дней.`
+      );
+    }
+    lines.push("", t("copyFooter"));
+    return lines.join("\n");
+  }
+
+  function formatCopyMessageForList(items, resolvedInn) {
+    const top = items.slice(0, 5);
+    const lines = [t("copyHeaderList", state.cityQuery.trim(), state.drugQuery.trim() || resolvedInn), ""];
+    top.forEach((p, idx) => {
+      const dist = typeof p.distanceKm === "number" ? ` (~${t("distanceKm", p.distanceKm)})` : "";
+      lines.push(`${idx + 1}. ${p.name}${dist}`);
+      lines.push(`   ${formatTitleCase(p.address)}`);
+      if (p.phone) lines.push(`   Тел.: ${p.phone}`);
+      lines.push("");
+    });
+    lines.push(t("copyFooter"));
+    return lines.join("\n");
+  }
+
+  function renderLicenseMeta(p) {
+    if (!p.license || !p.license.exp) {
+      return t("licenseVerified");
+    }
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (p.license.exp >= todayIso) {
+      return t("licenseValid", formatDateUa(p.license.exp));
+    }
+    return t("licenseExtended");
+  }
+
+  function renderCards(results, resolvedInn) {
+    if (!results.length) {
+      els.cardsList.innerHTML = `
+        <div class="empty-state">
+          <h3>${escapeHtml(t("emptyTitle"))}</h3>
+          <p>${escapeHtml(t("emptyDesc"))}</p>
+        </div>
+      `;
+      els.loadMoreWrap.style.display = "none";
+      return;
+    }
+
+    const slice = results.slice(0, state.visibleCount);
+    const html = slice
+      .map((p) => {
+        const cnt = programCount(p);
+        const statusClass = p.active ? "status-active" : "status-inactive";
+        const statusText = p.active ? t("statusActive", cnt) : t("statusInactive");
+        const distBadge =
+          typeof p.distanceKm === "number"
+            ? `<span class="status-badge distance-badge">${escapeHtml(t("distanceKm", p.distanceKm))}</span>`
+            : "";
+
+        const mapsUrl =
+          p.lat && p.lng
+            ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`
+            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}`;
+
+        const phoneHtml = p.phone
+          ? `<a class="pharmacy-phone-link" href="tel:${escapeHtml(p.phone)}">
+               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+               ${escapeHtml(formatPhone(p.phone))}
+             </a>`
+          : `<span class="pharmacy-entity">${escapeHtml(t("noPhone"))}</span>`;
+
+        const innsHtml =
+          p.inns && p.inns.length
+            ? `<div class="inns-row">
+                 <span class="inns-label">${escapeHtml(t("innsLabel"))}</span>
+                 ${p.inns
+                   .map((inn) => {
+                     const matched = resolvedInn && inn === resolvedInn ? " matched" : "";
+                     return `<span class="inn-tag${matched}">${escapeHtml(inn)}</span>`;
+                   })
+                   .join("")}
+               </div>`
+            : "";
+
+        return `
+          <article class="pharmacy-card" data-id="${p.id}">
+            <div class="card-top">
+              <div class="card-title-block">
+                <h2 class="pharmacy-name">${escapeHtml(p.name || formatTitleCase(p.entity))}</h2>
+                <div class="pharmacy-entity">${escapeHtml(formatTitleCase(p.entity))}${p.edrpou ? ` · ЄДРПОУ ${escapeHtml(p.edrpou)}` : ""}</div>
+              </div>
+              <div class="badges-group">
+                ${distBadge}
+                <span class="status-badge ${statusClass}">${escapeHtml(statusText)}</span>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <div class="pharmacy-address">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                <span>${escapeHtml(formatTitleCase(p.address))}</span>
+              </div>
+              ${phoneHtml}
+            </div>
+
+            <div class="meta-details">
+              <span class="meta-item">${escapeHtml(renderLicenseMeta(p))}</span>
+              ${p.last_date ? `<span class="meta-item">· ${escapeHtml(t("lastDispensed", formatDateUa(p.last_date)))}</span>` : ""}
+            </div>
+
+            ${innsHtml}
+
+            <div class="card-actions">
+              ${
+                p.phone
+                  ? `<a class="btn btn-primary btn-sm" href="tel:${escapeHtml(p.phone)}">${escapeHtml(t("btnCall"))}</a>`
+                  : ""
+              }
+              <a class="btn btn-secondary btn-sm" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("btnRoute"))}</a>
+              <button type="button" class="btn btn-secondary btn-sm copy-card-btn" data-id="${p.id}">${escapeHtml(t("btnCopyOne"))}</button>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    els.cardsList.innerHTML = html;
+
+    if (results.length > state.visibleCount) {
+      els.loadMoreWrap.style.display = "block";
+      els.loadMoreBtn.textContent = `${t("loadMore")} (${results.length - state.visibleCount})`;
+    } else {
+      els.loadMoreWrap.style.display = "none";
+    }
+  }
+
+  // Интерактивная карта Leaflet
+  function ensureMap() {
+    if (state.map || typeof window.L === "undefined") return;
+    state.map = L.map("pharmacy-map", { scrollWheelZoom: false }).setView([49.0, 31.4], 6);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap",
+      maxZoom: 18,
+    }).addTo(state.map);
+    state.markersLayer = L.layerGroup().addTo(state.map);
+  }
+
+  function updateMap(results) {
+    if (state.view !== "map") return;
+    ensureMap();
+    if (!state.map || !state.markersLayer) return;
+
+    state.markersLayer.clearLayers();
+    const bounds = [];
+
+    for (const p of results.slice(0, 350)) {
+      if (!p.lat || !p.lng) continue;
+      const color = p.active ? "#0e6258" : "#c47d17";
+      const marker = L.circleMarker([p.lat, p.lng], {
+        radius: 8,
+        fillColor: color,
+        color: "#ffffff",
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.92,
+      });
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+      marker.bindPopup(`
+        <div style="font-family:Manrope,sans-serif;max-width:250px;line-height:1.4">
+          <strong style="font-size:14px">${escapeHtml(p.name)}</strong><br/>
+          <span style="color:#4a5e5a;font-size:12px">${escapeHtml(formatTitleCase(p.address))}</span><br/>
+          ${p.phone ? `<a href="tel:${escapeHtml(p.phone)}" style="font-weight:700;color:#0e6258;display:inline-block;margin-top:6px">${escapeHtml(formatPhone(p.phone))}</a><br/>` : ""}
+          <a href="${mapsUrl}" target="_blank" rel="noopener" style="font-size:12px;color:#0e6258;display:inline-block;margin-top:4px">${escapeHtml(t("btnRoute"))} &rarr;</a>
+        </div>
+      `);
+      marker.addTo(state.markersLayer);
+      bounds.push([p.lat, p.lng]);
+    }
+
+    setTimeout(() => {
+      state.map.invalidateSize();
+      if (bounds.length === 1) {
+        state.map.setView(bounds[0], 14);
+      } else if (bounds.length > 1) {
+        state.map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
+      }
+    }, 60);
+  }
+
+  function syncUrlParams() {
+    const params = new URLSearchParams(window.location.search);
+    if (state.cityQuery.trim()) params.set("city", state.cityQuery.trim());
+    else params.delete("city");
+
+    if (state.drugQuery.trim()) params.set("drug", state.drugQuery.trim());
+    else params.delete("drug");
+
+    if (state.program !== "retail") params.set("prog", state.program);
+    else params.delete("prog");
+
+    if (state.lang !== "ru") params.set("lang", state.lang);
+    else params.delete("lang");
+
+    const qs = params.toString();
+    const newUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, "", newUrl);
+  }
+
+  function updateQuickDrugChips(resolvedInn) {
+    els.quickDrugs.querySelectorAll(".chip").forEach((chip) => {
+      chip.classList.toggle("active", Boolean(resolvedInn && chip.dataset.drug === resolvedInn));
+    });
+  }
+
+  function render() {
+    if (!state.data) return;
+
+    els.cityClear.classList.toggle("visible", state.cityQuery.length > 0);
+    els.drugClear.classList.toggle("visible", state.drugQuery.length > 0);
+
+    const { results, noticeHtml, scopeLabel, resolvedInn } = computeResults();
+    state.lastRendered = results;
+
+    els.resultsSummary.innerHTML = t("foundSummary", results.length, scopeLabel || (resolvedInn ? resolvedInn : ""));
+    if (noticeHtml) {
+      els.noticeBanner.innerHTML = noticeHtml;
+      els.noticeBanner.classList.add("visible");
+    } else {
+      els.noticeBanner.classList.remove("visible");
+    }
+
+    updateQuickDrugChips(resolvedInn);
+    renderCards(results, resolvedInn);
+    updateMap(results);
+    syncUrlParams();
+  }
+
+  // Автодополнение городов и областей
+  function renderCitySuggestions() {
+    const q = els.cityInput.value.trim();
+    if (!q) {
+      els.citySuggestions.classList.remove("open");
+      return;
+    }
+    const qPhon = phoneticKey(q);
+    if (!qPhon) {
+      els.citySuggestions.classList.remove("open");
+      return;
+    }
+
+    const matches = state.cityIndex
+      .filter((item) => item.key.includes(qPhon) || phoneticKey(item.label).includes(qPhon))
+      .sort((a, b) => {
+        const aStarts = a.key.startsWith(qPhon) ? 0 : 1;
+        const bStarts = b.key.startsWith(qPhon) ? 0 : 1;
+        if (aStarts !== bStarts) return aStarts - bStarts;
+        return b.retailCount - a.retailCount || b.count - a.count;
+      })
+      .slice(0, 8);
+
+    if (!matches.length) {
+      els.citySuggestions.classList.remove("open");
+      return;
+    }
+
+    els.citySuggestions.innerHTML = matches
+      .map((item) => {
+        const sub =
+          item.type === "oblast"
+            ? t("suggestionOblast")
+            : item.type === "extra_city"
+            ? `${item.sub} · ${t("suggestionNearbyCity")}`
+            : item.sub;
+        const badge = item.count > 0 ? `<span class="suggestion-count">${item.retailCount || item.count}</span>` : "";
+        return `
+          <li class="suggestion-item" role="option" data-value="${escapeHtml(item.label)}">
+            <div>
+              <span class="suggestion-main">${escapeHtml(item.label)}</span>
+              <span class="suggestion-sub">${escapeHtml(sub)}</span>
+            </div>
+            ${badge}
+          </li>
+        `;
+      })
+      .join("");
+    els.citySuggestions.classList.add("open");
+  }
+
+  // Автодополнение препаратов / МНН
+  function renderDrugSuggestions() {
+    const q = els.drugInput.value.trim();
+    if (!q) {
+      els.drugSuggestions.classList.remove("open");
+      return;
+    }
+    const qPhon = phoneticKey(q);
+    const matches = state.innsMeta
+      .filter((item) => {
+        if (phoneticKey(item.inn).includes(qPhon)) return true;
+        return (item.synonyms || []).some((s) => phoneticKey(s).includes(qPhon));
+      })
+      .slice(0, 7);
+
+    if (!matches.length) {
+      els.drugSuggestions.classList.remove("open");
+      return;
+    }
+
+    els.drugSuggestions.innerHTML = matches
+      .map((item) => {
+        const synPreview = (item.synonyms || []).slice(0, 4).join(", ");
+        return `
+          <li class="suggestion-item" role="option" data-inn="${escapeHtml(item.inn)}">
+            <div>
+              <span class="suggestion-main">${escapeHtml(item.inn)}</span>
+              <span class="suggestion-sub">${escapeHtml(synPreview || t("suggestionDrug"))}</span>
+            </div>
+            <span class="suggestion-count">${item.count}</span>
+          </li>
+        `;
+      })
+      .join("");
+    els.drugSuggestions.classList.add("open");
+  }
+
+  function bindEvents() {
+    els.langUk.addEventListener("click", () => {
+      state.lang = "uk";
+      applyLanguage();
+    });
+    els.langRu.addEventListener("click", () => {
+      state.lang = "ru";
+      applyLanguage();
+    });
+
+    els.cityInput.addEventListener("input", () => {
+      state.cityQuery = els.cityInput.value;
+      state.userCoords = null;
+      state.visibleCount = 30;
+      renderCitySuggestions();
+      render();
+    });
+
+    els.cityInput.addEventListener("focus", renderCitySuggestions);
+
+    els.cityClear.addEventListener("click", () => {
+      els.cityInput.value = "";
+      state.cityQuery = "";
+      state.userCoords = null;
+      state.visibleCount = 30;
+      els.citySuggestions.classList.remove("open");
+      render();
+      els.cityInput.focus();
+    });
+
+    els.citySuggestions.addEventListener("click", (e) => {
+      const li = e.target.closest(".suggestion-item");
+      if (!li) return;
+      const val = li.dataset.value;
+      els.cityInput.value = val;
+      state.cityQuery = val;
+      state.userCoords = null;
+      state.visibleCount = 30;
+      els.citySuggestions.classList.remove("open");
+      render();
+    });
+
+    els.drugInput.addEventListener("input", () => {
+      state.drugQuery = els.drugInput.value;
+      state.selectedInn = "";
+      state.visibleCount = 30;
+      renderDrugSuggestions();
+      render();
+    });
+
+    els.drugInput.addEventListener("focus", renderDrugSuggestions);
+
+    els.drugClear.addEventListener("click", () => {
+      els.drugInput.value = "";
+      state.drugQuery = "";
+      state.selectedInn = "";
+      state.visibleCount = 30;
+      els.drugSuggestions.classList.remove("open");
+      render();
+      els.drugInput.focus();
+    });
+
+    els.drugSuggestions.addEventListener("click", (e) => {
+      const li = e.target.closest(".suggestion-item");
+      if (!li) return;
+      const inn = li.dataset.inn;
+      els.drugInput.value = inn;
+      state.drugQuery = inn;
+      state.selectedInn = inn;
+      state.visibleCount = 30;
+      els.drugSuggestions.classList.remove("open");
+      render();
+    });
+
+    els.quickDrugs.addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      els.citySuggestions.classList.remove("open");
+      els.drugSuggestions.classList.remove("open");
+      const inn = btn.dataset.drug;
+      if (state.selectedInn === inn || resolveDrugInn(state.drugQuery) === inn) {
+        state.drugQuery = "";
+        state.selectedInn = "";
+        els.drugInput.value = "";
+      } else {
+        state.drugQuery = inn;
+        state.selectedInn = inn;
+        els.drugInput.value = inn;
+      }
+      state.visibleCount = 30;
+      render();
+    });
+
+    els.programSelect.addEventListener("change", () => {
+      state.program = els.programSelect.value;
+      state.visibleCount = 30;
+      render();
+    });
+
+    els.activeOnlyCheckbox.addEventListener("change", () => {
+      state.activeOnly = els.activeOnlyCheckbox.checked;
+      state.visibleCount = 30;
+      render();
+    });
+
+    els.geoBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        showToast(t("geoDenied"));
+        return;
+      }
+      const span = els.geoBtn.querySelector("span");
+      const orig = span.textContent;
+      span.textContent = t("geoSearching");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          span.textContent = orig;
+          state.userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          state.cityQuery = "";
+          els.cityInput.value = "";
+          state.visibleCount = 30;
+          render();
+        },
+        () => {
+          span.textContent = orig;
+          showToast(t("geoDenied"));
+        },
+        { timeout: 8000 }
+      );
+    });
+
+    els.viewListBtn.addEventListener("click", () => {
+      state.view = "list";
+      els.viewListBtn.classList.add("active");
+      els.viewListBtn.setAttribute("aria-selected", "true");
+      els.viewMapBtn.classList.remove("active");
+      els.viewMapBtn.setAttribute("aria-selected", "false");
+      els.mapWrapper.classList.remove("visible");
+    });
+
+    els.viewMapBtn.addEventListener("click", () => {
+      state.view = "map";
+      els.viewMapBtn.classList.add("active");
+      els.viewMapBtn.setAttribute("aria-selected", "true");
+      els.viewListBtn.classList.remove("active");
+      els.viewListBtn.setAttribute("aria-selected", "false");
+      els.mapWrapper.classList.add("visible");
+      updateMap(state.lastRendered);
+    });
+
+    els.loadMoreBtn.addEventListener("click", () => {
+      state.visibleCount += 30;
+      render();
+    });
+
+    els.cardsList.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".copy-card-btn");
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      const item = state.lastRendered.find((p) => p.id === id);
+      if (!item) return;
+      const resolvedInn = state.selectedInn || resolveDrugInn(state.drugQuery);
+      const ok = await copyToClipboard(formatCopyMessageForCard(item, resolvedInn));
+      if (ok) showToast(t("toastCopiedCard"));
+    });
+
+    els.copyListBtn.addEventListener("click", async () => {
+      if (!state.lastRendered.length) {
+        showToast(t("toastNothingToCopy"));
+        return;
+      }
+      const resolvedInn = state.selectedInn || resolveDrugInn(state.drugQuery);
+      const ok = await copyToClipboard(formatCopyMessageForList(state.lastRendered, resolvedInn));
+      if (ok) showToast(t("toastCopiedList"));
+    });
+
+    els.copyLinkBtn.addEventListener("click", async () => {
+      syncUrlParams();
+      const ok = await copyToClipboard(window.location.href);
+      if (ok) showToast(t("toastCopiedLink"));
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        els.citySuggestions.classList.remove("open");
+        els.drugSuggestions.classList.remove("open");
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".field-group")) {
+        els.citySuggestions.classList.remove("open");
+        els.drugSuggestions.classList.remove("open");
+      }
+    });
+  }
+
+  async function init() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("embed") === "1") {
+      document.body.classList.add("embed-mode");
+    }
+    if (params.get("lang") === "uk") {
+      state.lang = "uk";
+    }
+    if (params.get("city")) {
+      state.cityQuery = params.get("city");
+      els.cityInput.value = state.cityQuery;
+    }
+    if (params.get("drug")) {
+      state.drugQuery = params.get("drug");
+      els.drugInput.value = state.drugQuery;
+    }
+    if (params.get("prog") && ["retail", "palliative", "cannabis", "all"].includes(params.get("prog"))) {
+      state.program = params.get("prog");
+      els.programSelect.value = state.program;
+    }
+
+    bindEvents();
+    applyLanguage();
+
+    try {
+      const resp = await fetch("./data/pharmacies.json", { cache: "no-cache" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      state.data = await resp.json();
+      state.pharmacies = state.data.pharmacies || [];
+      state.innsMeta = state.data.meta.inns || [];
+      buildIndexes();
+      applyLanguage();
+    } catch (err) {
+      console.error("Failed to load pharmacies.json:", err);
+      els.resultsSummary.textContent = t("loadError");
+    }
+  }
+
+  init();
+})();

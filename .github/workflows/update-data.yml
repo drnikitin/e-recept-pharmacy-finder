@@ -1,0 +1,60 @@
+name: Update NHSU & DLS Pharmacy Data
+
+on:
+  schedule:
+    # Каждый понедельник в 05:00 UTC (07:00 по Киеву)
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync official NHSU & DLS registries
+        run: python3 scripts/update_data.py
+
+      - name: Rebuild standalone.html
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path(".")
+          html = (root / "index.html").read_text(encoding="utf-8")
+          css = (root / "styles.css").read_text(encoding="utf-8")
+          js = (root / "app.js").read_text(encoding="utf-8")
+          data_json = (root / "data/pharmacies.json").read_text(encoding="utf-8")
+          js_inlined = js.replace(
+              'const resp = await fetch("./data/pharmacies.json", { cache: "no-cache" });\n      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n      state.data = await resp.json();',
+              'state.data = window.__PHARMACIES_DATA__;'
+          )
+          standalone = html.replace(
+              '<link rel="stylesheet" href="./styles.css" />',
+              f"<style>\n{css}\n</style>"
+          ).replace(
+              '<script src="./app.js"></script>',
+              f"<script>window.__PHARMACIES_DATA__ = {data_json};</script>\n<script>\n{js_inlined}\n</script>"
+          )
+          (root / "standalone.html").write_text(standalone, encoding="utf-8")
+          PY
+
+      - name: Commit and push updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/pharmacies.json standalone.html
+          if git diff --staged --quiet; then
+            echo "No data changes detected."
+          else
+            git commit -m "chore(data): update NHSU & DLS pharmacy registry"
+            git push
+          fi
