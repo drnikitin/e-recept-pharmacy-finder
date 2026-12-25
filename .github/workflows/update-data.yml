@@ -33,6 +33,12 @@ jobs:
           css = (root / "styles.css").read_text(encoding="utf-8")
           js = (root / "app.js").read_text(encoding="utf-8")
           data_json = (root / "data/pharmacies.json").read_text(encoding="utf-8")
+          settlements_path = root / "data/ua-settlements.json"
+          settlements_tag = (
+              f"<script>window.__UA_SETTLEMENTS__ = {settlements_path.read_text(encoding='utf-8')};</script>\n"
+              if settlements_path.exists()
+              else ""
+          )
           js_inlined = js.replace(
               'const resp = await fetch("./data/pharmacies.json", { cache: "no-cache" });\n      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n      state.data = await resp.json();',
               'state.data = window.__PHARMACIES_DATA__;'
@@ -42,7 +48,7 @@ jobs:
               f"<style>\n{css}\n</style>"
           ).replace(
               '<script src="./app.js"></script>',
-              f"<script>window.__PHARMACIES_DATA__ = {data_json};</script>\n<script>\n{js_inlined}\n</script>"
+              f"<script>window.__PHARMACIES_DATA__ = {data_json};</script>\n{settlements_tag}<script>\n{js_inlined}\n</script>"
           )
           (root / "standalone.html").write_text(standalone, encoding="utf-8")
           PY

@@ -391,11 +391,14 @@
   const state = {
     lang: "ru",
     data: null,
+    uaSettlements: null,
     pharmacies: [],
     innsMeta: [],
     drugCatalog: {},
     cityIndex: [],
     cityQuery: "",
+    selectedLocation: null,
+    urlOblast: "",
     drugQuery: "",
     selectedInn: "",
     lastCatalogInn: "",
@@ -481,7 +484,13 @@
       .replace(/\s+/g, " ")
       .trim();
     if (LOCATION_ALIASES[s]) {
-      s = LOCATION_ALIASES[s];
+      return LOCATION_ALIASES[s];
+    }
+    if (s.includes(" ")) {
+      return s
+        .split(" ")
+        .map((w) => LOCATION_ALIASES[w] || w)
+        .join(" ");
     }
     return s;
   }
@@ -489,9 +498,10 @@
   // Фонетический ключ (уравнивает и/ы/і/ї, е/є/э) для нечёткого RU↔UA совпадения
   function phoneticKey(str) {
     return normalizeText(str)
-      .replace(/^(м\.|с\.|сел\.|смт\.?|г\.|обл\.?)\s*/i, "")
+      .replace(/^(м\.|с\.|сел\.|смт\.?|с-ще\.?|г\.|обл\.?)\s*/i, "")
       .replace(/[ііїыи]/g, "и")
       .replace(/[єеэ]/g, "е")
+      .replace(/[ьъ]/g, "")
       .replace(/['\-.,]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
@@ -499,7 +509,7 @@
 
   function formatTitleCase(str) {
     if (!str) return "";
-    const keepUpper = new Set(["КП", "ПП", "ТОВ", "ФОП", "ПРАТ", "АТ", "ЖМР", "КМР", "ЦМА", "ЦРА", "АМР", "ЛЗ", "МНН", "НСЗУ", "ДЛС", "ІС", "IC"]);
+    const keepUpper = new Set(["КП", "ПП", "ТОВ", "ФОП", "ПРАТ", "АТ", "ЖМР", "КМР", "ЦМА", "ЦРА", "АМР", "ЛЗ", "МНН", "НСЗУ", "ДЛС", "ІС", "IC", "АР"]);
     return String(str)
       .split(/(\s+|-|")/)
       .map((part) => {
@@ -519,7 +529,10 @@
 
   function formatOblastName(oblast) {
     if (!oblast) return "";
-    if (oblast.toUpperCase() === "М.КИЇВ") return "м. Київ";
+    const up = oblast.toUpperCase();
+    if (up === "М.КИЇВ") return "м. Київ";
+    if (up === "М.СЕВАСТОПОЛЬ") return "м. Севастополь";
+    if (up === "АВТОНОМНА РЕСПУБЛІКА КРИМ") return "АР Крим";
     return formatTitleCase(oblast) + " обл.";
   }
 
@@ -625,14 +638,20 @@
       if (p.oblast) {
         const oKey = p.oblast.toUpperCase();
         if (!oblastMap.has(oKey)) {
+          const oLabel = formatOblastName(p.oblast);
           oblastMap.set(oKey, {
             type: "oblast",
-            label: formatOblastName(p.oblast),
+            label: oLabel,
+            sub: "",
+            raion: "",
             raw: p.oblast,
             oblast: p.oblast,
             key: phoneticKey(p.oblast),
+            altKeys: [],
+            subKey: phoneticKey(oLabel),
             count: 0,
             retailCount: 0,
+            pop: 0,
           });
         }
         const oObj = oblastMap.get(oKey);
@@ -643,18 +662,23 @@
       if (p.city) {
         const cKey = `${p.oblast}|${p.city}`.toUpperCase();
         if (!cityMap.has(cKey)) {
+          const oLabel = formatOblastName(p.oblast);
           cityMap.set(cKey, {
             type: "city",
             label: formatTitleCase(p.city),
-            sub: formatOblastName(p.oblast),
+            sub: oLabel,
+            raion: "",
             raw: p.city,
             oblast: p.oblast,
             key: phoneticKey(p.city),
+            altKeys: [],
+            subKey: phoneticKey(oLabel),
             latSum: 0,
             lngSum: 0,
             coordCnt: 0,
             count: 0,
             retailCount: 0,
+            pop: 0,
           });
         }
         const cObj = cityMap.get(cKey);
@@ -669,36 +693,94 @@
     }
 
     const index = [];
+    const existingByOblastKey = new Map();
     for (const c of cityMap.values()) {
       c.lat = c.coordCnt ? c.latSum / c.coordCnt : null;
       c.lng = c.coordCnt ? c.lngSum / c.coordCnt : null;
       index.push(c);
+      existingByOblastKey.set(`${(c.oblast || "").toUpperCase()}|${c.key}`, c);
     }
     for (const o of oblastMap.values()) {
       if (o.raw !== "М.КИЇВ") index.push(o);
     }
 
-    // Добавляем дополнительные города, которых нет в реестре НСЗУ, чтобы работал умный поиск ближайших
-    const existingKeys = new Set(index.filter((x) => x.type === "city").map((x) => x.key));
-    for (const ex of EXTRA_SETTLEMENTS) {
-      const k = phoneticKey(ex.city);
-      if (!existingKeys.has(k)) {
-        index.push({
-          type: "extra_city",
-          label: ex.city,
-          sub: formatOblastName(ex.oblast),
-          raw: ex.city,
-          oblast: ex.oblast,
-          key: k,
-          lat: ex.lat,
-          lng: ex.lng,
-          count: 0,
-          retailCount: 0,
-        });
+    // Добавляем все населённые пункты Украины, чтобы для любого города/села работал поиск ближайших аптек
+    if (state.uaSettlements && Array.isArray(state.uaSettlements.items)) {
+      const { oblasts = [], raions = [], items = [] } = state.uaSettlements;
+      for (let i = 0; i < items.length; i += 1) {
+        const row = items[i];
+        const name = row[0];
+        const oblast = oblasts[row[1]] || "";
+        const raion = raions[row[2]] || "";
+        const lat = row[3];
+        const lng = row[4];
+        const pop = row[5] || 0;
+        const altStr = row[6] || "";
+        const k = phoneticKey(name);
+        if (!k) continue;
+        const altKeys = altStr ? altStr.split("|").map(phoneticKey).filter((ak) => ak && ak !== k) : [];
+        const oLabel = formatOblastName(oblast);
+        const subText = raion ? `${oLabel}, ${raion}` : oLabel;
+
+        const existing = existingByOblastKey.get(`${oblast.toUpperCase()}|${k}`);
+        if (existing) {
+          if (pop > existing.pop) existing.pop = pop;
+          if (raion && !existing.raion) {
+            existing.raion = raion;
+            existing.sub = subText;
+            existing.subKey = phoneticKey(subText);
+          }
+          for (const ak of altKeys) {
+            if (!existing.altKeys.includes(ak)) existing.altKeys.push(ak);
+          }
+        } else {
+          index.push({
+            type: "extra_city",
+            label: name,
+            sub: subText,
+            raion,
+            raw: name,
+            oblast,
+            key: k,
+            altKeys,
+            subKey: phoneticKey(subText),
+            lat,
+            lng,
+            count: 0,
+            retailCount: 0,
+            pop,
+          });
+        }
+      }
+    } else {
+      for (const ex of EXTRA_SETTLEMENTS) {
+        const k = phoneticKey(ex.city);
+        if (!existingByOblastKey.has(`${ex.oblast.toUpperCase()}|${k}`)) {
+          const oLabel = formatOblastName(ex.oblast);
+          index.push({
+            type: "extra_city",
+            label: ex.city,
+            sub: oLabel,
+            raion: "",
+            raw: ex.city,
+            oblast: ex.oblast,
+            key: k,
+            altKeys: [],
+            subKey: phoneticKey(oLabel),
+            lat: ex.lat,
+            lng: ex.lng,
+            count: 0,
+            retailCount: 0,
+            pop: 0,
+          });
+        }
       }
     }
 
-    index.sort((a, b) => b.retailCount - a.retailCount || b.count - a.count || a.label.localeCompare(b.label, "uk"));
+    index.sort((a, b) => b.retailCount - a.retailCount || b.count - a.count || (b.pop || 0) - (a.pop || 0));
+    for (let i = 0; i < index.length; i += 1) {
+      index[i]._idx = i;
+    }
     state.cityIndex = index;
   }
 
@@ -815,21 +897,41 @@
 
     // 2. Поиск по городу / области / улице
     if (rawCity) {
-      const exactCityObj =
-        state.cityIndex.find((x) => x.type !== "oblast" && x.key === phonCity) ||
-        state.cityIndex.find((x) => x.type === "oblast" && (x.key === phonCity || phoneticKey(x.label) === phonCity));
+      let exactCityObj = null;
+      if (state.selectedLocation && (state.selectedLocation.key === phonCity || phoneticKey(state.selectedLocation.label) === phonCity)) {
+        exactCityObj = state.selectedLocation;
+      }
+      if (!exactCityObj) {
+        const matchesKey = (x) => x.key === phonCity || (x.altKeys && x.altKeys.includes(phonCity));
+        if (state.urlOblast) {
+          const oblUp = state.urlOblast.toUpperCase();
+          exactCityObj = state.cityIndex.find((x) => x.type !== "oblast" && (x.oblast || "").toUpperCase() === oblUp && matchesKey(x)) || null;
+        }
+        if (!exactCityObj) {
+          exactCityObj =
+            state.cityIndex.find((x) => x.type === "city" && matchesKey(x)) ||
+            state.cityIndex.find((x) => x.type === "oblast" && (x.key === phonCity || phoneticKey(x.label) === phonCity)) ||
+            state.cityIndex.find((x) => x.type === "extra_city" && matchesKey(x)) ||
+            null;
+        }
+      }
 
       let locationMatches = [];
       let matchedCityCoords = null;
       let matchedOblast = null;
+      let noticeLocationLabel = "";
 
       if (exactCityObj && exactCityObj.type === "oblast") {
         locationMatches = basePool.filter((p) => p.oblast === exactCityObj.raw);
         scopeLabel = exactCityObj.label;
+        noticeLocationLabel = exactCityObj.label;
         matchedOblast = exactCityObj.raw;
       } else if (exactCityObj && exactCityObj.type === "city") {
-        locationMatches = basePool.filter((p) => phoneticKey(p.city) === exactCityObj.key);
+        locationMatches = basePool.filter(
+          (p) => phoneticKey(p.city) === exactCityObj.key && (!exactCityObj.oblast || p.oblast === exactCityObj.oblast)
+        );
         scopeLabel = exactCityObj.label;
+        noticeLocationLabel = exactCityObj.sub ? `${exactCityObj.label} (${exactCityObj.sub})` : exactCityObj.label;
         matchedOblast = exactCityObj.oblast;
         if (exactCityObj.lat && exactCityObj.lng) {
           matchedCityCoords = { lat: exactCityObj.lat, lng: exactCityObj.lng };
@@ -837,6 +939,7 @@
       } else if (exactCityObj && exactCityObj.type === "extra_city") {
         locationMatches = [];
         scopeLabel = exactCityObj.label;
+        noticeLocationLabel = exactCityObj.sub ? `${exactCityObj.label} (${exactCityObj.sub})` : exactCityObj.label;
         matchedOblast = exactCityObj.oblast;
         matchedCityCoords = { lat: exactCityObj.lat, lng: exactCityObj.lng };
       } else {
@@ -860,6 +963,7 @@
           );
           scopeLabel = rawCity;
         }
+        noticeLocationLabel = rawCity;
       }
 
       if (resolvedInn) {
@@ -868,7 +972,7 @@
         if (drugMatches.length > 0) {
           results = drugMatches;
         } else if (locationMatches.length > 0) {
-          noticeHtml = t("fallbackDrugInCity", scopeLabel || rawCity, resolvedInn);
+          noticeHtml = t("fallbackDrugInCity", noticeLocationLabel || scopeLabel || rawCity, resolvedInn);
           preserveOrder = true;
           const refLat = matchedCityCoords ? matchedCityCoords.lat : locationMatches[0].lat;
           const refLng = matchedCityCoords ? matchedCityCoords.lng : locationMatches[0].lng;
@@ -901,7 +1005,7 @@
           results = nearest;
           preserveOrder = true;
           if (nearest.length > 0) {
-            noticeHtml = t("fallbackNearest", scopeLabel || rawCity, nearest.length);
+            noticeHtml = t("fallbackNearest", noticeLocationLabel || scopeLabel || rawCity, nearest.length);
             scopeLabel = `${scopeLabel || rawCity}${state.lang === "uk" ? " (найближчі)" : " (ближайшие)"}`;
           }
         }
@@ -920,14 +1024,14 @@
           results = nearest;
           preserveOrder = true;
           if (nearest.length > 0) {
-            noticeHtml = t("fallbackNearest", scopeLabel || rawCity, nearest.length);
+            noticeHtml = t("fallbackNearest", noticeLocationLabel || scopeLabel || rawCity, nearest.length);
             scopeLabel = `${scopeLabel || rawCity}${state.lang === "uk" ? " (найближчі)" : " (ближайшие)"}`;
           }
         } else if (matchedOblast) {
           const oblMatches = basePool.filter((p) => p.oblast === matchedOblast);
           results = oblMatches;
           if (oblMatches.length > 0) {
-            noticeHtml = t("fallbackOblast", scopeLabel || rawCity, formatOblastName(matchedOblast));
+            noticeHtml = t("fallbackOblast", noticeLocationLabel || scopeLabel || rawCity, formatOblastName(matchedOblast));
           }
         }
       }
@@ -1372,10 +1476,29 @@
     }, 60);
   }
 
+  function hasDuplicateCityKey(loc) {
+    if (!loc || loc.type === "oblast") return false;
+    let hits = 0;
+    for (let i = 0; i < state.cityIndex.length; i += 1) {
+      const it = state.cityIndex[i];
+      if (it.type !== "oblast" && it.key === loc.key) {
+        hits += 1;
+        if (hits > 1) return true;
+      }
+    }
+    return false;
+  }
+
   function syncUrlParams() {
     const params = new URLSearchParams(window.location.search);
     if (state.cityQuery.trim()) params.set("city", state.cityQuery.trim());
     else params.delete("city");
+
+    if (state.selectedLocation && hasDuplicateCityKey(state.selectedLocation) && state.selectedLocation.oblast) {
+      params.set("obl", state.selectedLocation.oblast);
+    } else {
+      params.delete("obl");
+    }
 
     if (state.drugQuery.trim()) params.set("drug", state.drugQuery.trim());
     else params.delete("drug");
@@ -1434,6 +1557,45 @@
     els.drugSuggestions.innerHTML = "";
   }
 
+  function matchCitySuggestions(qPhon, limit) {
+    const t0 = [];
+    const t1 = [];
+    const t2 = [];
+    const tokens = qPhon.split(" ").filter(Boolean);
+    const multi = tokens.length >= 2;
+    const firstTok = tokens[0] || "";
+    const restToks = tokens.slice(1);
+    const list = state.cityIndex;
+
+    for (let i = 0; i < list.length; i += 1) {
+      const item = list[i];
+      const k = item.key;
+      const alts = item.altKeys;
+
+      if (k === qPhon || (alts && alts.includes(qPhon))) {
+        if (t0.length < limit) t0.push(item);
+        continue;
+      }
+      if (k.startsWith(qPhon) || (alts && alts.some((ak) => ak.startsWith(qPhon)))) {
+        if (t1.length < limit) t1.push(item);
+        continue;
+      }
+      if (multi) {
+        const nameHit = k.startsWith(firstTok) || (alts && alts.some((ak) => ak.startsWith(firstTok)));
+        if (nameHit && item.subKey && restToks.every((tk) => item.subKey.includes(tk))) {
+          if (t1.length < limit) t1.push(item);
+          continue;
+        }
+      }
+      if (qPhon.length >= 2 && t2.length < limit) {
+        if (k.includes(qPhon) || (alts && alts.some((ak) => ak.includes(qPhon)))) {
+          t2.push(item);
+        }
+      }
+    }
+    return [...t0, ...t1, ...t2].slice(0, limit);
+  }
+
   // Автодополнение городов и областей
   function renderCitySuggestions() {
     const q = els.cityInput.value.trim();
@@ -1447,15 +1609,7 @@
       return;
     }
 
-    const matches = state.cityIndex
-      .filter((item) => item.key.includes(qPhon) || phoneticKey(item.label).includes(qPhon))
-      .sort((a, b) => {
-        const aStarts = a.key.startsWith(qPhon) ? 0 : 1;
-        const bStarts = b.key.startsWith(qPhon) ? 0 : 1;
-        if (aStarts !== bStarts) return aStarts - bStarts;
-        return b.retailCount - a.retailCount || b.count - a.count;
-      })
-      .slice(0, 8);
+    const matches = matchCitySuggestions(qPhon, 10);
 
     if (!matches.length) {
       closeCitySuggestions();
@@ -1472,7 +1626,7 @@
             : item.sub;
         const badge = item.count > 0 ? `<span class="suggestion-count">${item.retailCount || item.count}</span>` : "";
         return `
-          <li class="suggestion-item" role="option" data-value="${escapeHtml(item.label)}">
+          <li class="suggestion-item" role="option" data-idx="${item._idx}" data-value="${escapeHtml(item.label)}">
             <div>
               <span class="suggestion-main">${escapeHtml(item.label)}</span>
               <span class="suggestion-sub">${escapeHtml(sub)}</span>
@@ -1522,6 +1676,20 @@
     els.drugSuggestions.classList.add("open");
   }
 
+  function applyCitySuggestionEl(li) {
+    if (!li) return;
+    const idx = Number(li.dataset.idx);
+    const loc = !Number.isNaN(idx) ? state.cityIndex[idx] : null;
+    const val = loc ? loc.label : li.dataset.value;
+    if (!val) return;
+    els.cityInput.value = val;
+    state.cityQuery = val;
+    state.selectedLocation = loc;
+    state.urlOblast = loc && loc.oblast ? loc.oblast : "";
+    state.userCoords = null;
+    state.visibleCount = 30;
+  }
+
   function bindEvents() {
     els.langUk.addEventListener("click", () => {
       state.lang = "uk";
@@ -1535,6 +1703,8 @@
     els.cityInput.addEventListener("input", () => {
       committedCity = "";
       state.cityQuery = els.cityInput.value;
+      state.selectedLocation = null;
+      state.urlOblast = "";
       state.userCoords = null;
       state.visibleCount = 30;
       renderCitySuggestions();
@@ -1547,12 +1717,7 @@
       if (e.key !== "Enter") return;
       e.preventDefault();
       const first = els.citySuggestions.classList.contains("open") && els.citySuggestions.querySelector(".suggestion-item");
-      if (first && first.dataset.value) {
-        els.cityInput.value = first.dataset.value;
-        state.cityQuery = first.dataset.value;
-        state.userCoords = null;
-        state.visibleCount = 30;
-      }
+      if (first) applyCitySuggestionEl(first);
       committedCity = els.cityInput.value.trim();
       closeCitySuggestions();
       render();
@@ -1567,6 +1732,8 @@
       committedCity = "";
       els.cityInput.value = "";
       state.cityQuery = "";
+      state.selectedLocation = null;
+      state.urlOblast = "";
       state.userCoords = null;
       state.visibleCount = 30;
       closeCitySuggestions();
@@ -1577,12 +1744,8 @@
     els.citySuggestions.addEventListener("click", (e) => {
       const li = e.target.closest(".suggestion-item");
       if (!li) return;
-      const val = li.dataset.value;
-      els.cityInput.value = val;
-      state.cityQuery = val;
-      committedCity = val.trim();
-      state.userCoords = null;
-      state.visibleCount = 30;
+      applyCitySuggestionEl(li);
+      committedCity = els.cityInput.value.trim();
       closeCitySuggestions();
       render();
     });
@@ -1833,6 +1996,9 @@
       state.cityQuery = params.get("city");
       els.cityInput.value = state.cityQuery;
     }
+    if (params.get("obl")) {
+      state.urlOblast = params.get("obl");
+    }
     if (params.get("drug")) {
       state.drugQuery = params.get("drug");
       els.drugInput.value = state.drugQuery;
@@ -1849,6 +2015,16 @@
       const resp = await fetch("./data/pharmacies.json", { cache: "no-cache" });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       state.data = await resp.json();
+      if (window.__UA_SETTLEMENTS__) {
+        state.uaSettlements = window.__UA_SETTLEMENTS__;
+      } else {
+        try {
+          const sResp = await fetch("./data/ua-settlements.json");
+          if (sResp.ok) state.uaSettlements = await sResp.json();
+        } catch (_) {
+          // fallback to EXTRA_SETTLEMENTS
+        }
+      }
       state.pharmacies = state.data.pharmacies || [];
       state.innsMeta = state.data.meta.inns || [];
       state.drugCatalog = state.data.meta.drug_catalog || {};
