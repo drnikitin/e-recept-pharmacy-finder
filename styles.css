@@ -200,6 +200,8 @@ select {
 
 /* Search Panel */
 .search-panel {
+  position: relative;
+  z-index: 20;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -573,6 +575,9 @@ select {
 /* Map Container */
 .map-wrapper {
   display: none;
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
   margin-bottom: 20px;
   border-radius: var(--radius-lg);
   overflow: hidden;

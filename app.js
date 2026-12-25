@@ -3,10 +3,10 @@
 
   const I18N = {
     ru: {
-      pageTitle: "Поиск аптек с лицензией на психотропные и наркотические препараты по е-рецепту в Украине",
+      pageTitle: "Быстрый и удобный поиск в аптеках рецептурных психотропных и наркотических препаратов (по электронным рецептам)",
       brandTitle: "Аптеки с е-рецептом",
       brandSub: "Психотропные и наркотические препараты · Украина",
-      heroTitle: "Где купить психотропные и наркотические препараты по е-рецепту",
+      heroTitle: "Быстрый и удобный поиск в аптеках рецептурных психотропных и наркотических препаратов (по электронным рецептам)",
       heroLead:
         "Введите город или область — покажем аптеки с официальной лицензией, реальной историей отпуска за последние 90 дней, прямым телефоном и готовым текстом для отправки пациенту.",
       cityLabel: "Город, посёлок или область",
@@ -58,10 +58,10 @@
       btnRouteGoogle: "Построить маршрут (Google Maps)",
       btnCopyOne: "Скопировать для пациента",
       noPhone: "Телефон не указан",
-      catalogTitleInn: (inn) => `Зарегистрированные в Украине препараты с действующим веществом «${inn}»`,
+      catalogTitleInn: (inn) => `Зарегистрированные препараты в Украине с активным действующим веществом «${inn}»`,
       catalogTitlePalliative: "Опиоиды по программе «Доступні ліки» (МОЗ)",
       catalogHide: "Свернуть",
-      catalogShow: (n) => `Показать формы (${n})`,
+      catalogShow: (n) => `Показать формы и дозировки (${n})`,
       catalogAllForms: "Все формы",
       catalogReimbOnly: "«Доступні ліки»",
       catalogSelectedHint: (label) => `Выбрано для сообщения пациенту: <strong>${escapeHtml(label)}</strong>`,
@@ -113,10 +113,10 @@
       suggestionDrug: "Действующее вещество (МНН)",
     },
     uk: {
-      pageTitle: "Пошук аптек із ліцензією на психотропні та наркотичні препарати за е-рецептом в Україні",
+      pageTitle: "Швидкий та зручний пошук в аптеках рецептурних психотропних і наркотичних препаратів (за електронними рецептами)",
       brandTitle: "Аптеки з е-рецептом",
       brandSub: "Психотропні та наркотичні препарати · Україна",
-      heroTitle: "Де купити психотропні та наркотичні препарати за е-рецептом",
+      heroTitle: "Швидкий та зручний пошук в аптеках рецептурних психотропних і наркотичних препаратів (за електронними рецептами)",
       heroLead:
         "Введіть місто або область — покажемо аптеки з офіційною ліцензією, реальною історією відпуску за останні 90 днів, прямим телефоном і готовим текстом для пацієнта.",
       cityLabel: "Місто, селище або область",
@@ -168,10 +168,10 @@
       btnRouteGoogle: "Прокласти маршрут (Google Maps)",
       btnCopyOne: "Скопіювати для пацієнта",
       noPhone: "Телефон не вказано",
-      catalogTitleInn: (inn) => `Зареєстровані в Україні препарати з діючою речовиною «${inn}»`,
+      catalogTitleInn: (inn) => `Зареєстровані препарати в Україні з активною діючою речовиною «${inn}»`,
       catalogTitlePalliative: "Опіоїди за програмою «Доступні ліки» (МОЗ)",
       catalogHide: "Згорнути",
-      catalogShow: (n) => `Показати форми (${n})`,
+      catalogShow: (n) => `Показати форми та дозування (${n})`,
       catalogAllForms: "Усі форми",
       catalogReimbOnly: "«Доступні ліки»",
       catalogSelectedHint: (label) => `Обрано для повідомлення пацієнту: <strong>${escapeHtml(label)}</strong>`,
@@ -883,6 +883,9 @@
           } else {
             nearbyWithDrug = nearbyWithDrug.slice(0, 10);
           }
+          if (nearbyWithDrug.length > 0) {
+            scopeLabel = `${scopeLabel || rawCity}${state.lang === "uk" ? " та найближчі" : " и ближайшие"}`;
+          }
           results = [...locationMatches, ...nearbyWithDrug];
         } else if (matchedCityCoords) {
           const poolWithDrug = basePool.filter((p) => p.inns.includes(resolvedInn) && p.lat && p.lng);
@@ -897,6 +900,7 @@
           preserveOrder = true;
           if (nearest.length > 0) {
             noticeHtml = t("fallbackNearest", scopeLabel || rawCity, nearest.length);
+            scopeLabel = `${scopeLabel || rawCity}${state.lang === "uk" ? " (найближчі)" : " (ближайшие)"}`;
           }
         }
       } else {
@@ -915,6 +919,7 @@
           preserveOrder = true;
           if (nearest.length > 0) {
             noticeHtml = t("fallbackNearest", scopeLabel || rawCity, nearest.length);
+            scopeLabel = `${scopeLabel || rawCity}${state.lang === "uk" ? " (найближчі)" : " (ближайшие)"}`;
           }
         } else if (matchedOblast) {
           const oblMatches = basePool.filter((p) => p.oblast === matchedOblast);
@@ -1423,16 +1428,29 @@
     syncUrlParams();
   }
 
+  let committedCity = "";
+  let committedDrug = "";
+
+  function closeCitySuggestions() {
+    els.citySuggestions.classList.remove("open");
+    els.citySuggestions.innerHTML = "";
+  }
+
+  function closeDrugSuggestions() {
+    els.drugSuggestions.classList.remove("open");
+    els.drugSuggestions.innerHTML = "";
+  }
+
   // Автодополнение городов и областей
   function renderCitySuggestions() {
     const q = els.cityInput.value.trim();
-    if (!q) {
-      els.citySuggestions.classList.remove("open");
+    if (!q || (committedCity && q === committedCity)) {
+      closeCitySuggestions();
       return;
     }
     const qPhon = phoneticKey(q);
     if (!qPhon) {
-      els.citySuggestions.classList.remove("open");
+      closeCitySuggestions();
       return;
     }
 
@@ -1447,7 +1465,7 @@
       .slice(0, 8);
 
     if (!matches.length) {
-      els.citySuggestions.classList.remove("open");
+      closeCitySuggestions();
       return;
     }
 
@@ -1477,8 +1495,8 @@
   // Автодополнение препаратов / МНН
   function renderDrugSuggestions() {
     const q = els.drugInput.value.trim();
-    if (!q) {
-      els.drugSuggestions.classList.remove("open");
+    if (!q || (committedDrug && q === committedDrug)) {
+      closeDrugSuggestions();
       return;
     }
     const qPhon = phoneticKey(q);
@@ -1490,7 +1508,7 @@
       .slice(0, 7);
 
     if (!matches.length) {
-      els.drugSuggestions.classList.remove("open");
+      closeDrugSuggestions();
       return;
     }
 
@@ -1522,6 +1540,7 @@
     });
 
     els.cityInput.addEventListener("input", () => {
+      committedCity = "";
       state.cityQuery = els.cityInput.value;
       state.userCoords = null;
       state.visibleCount = 30;
@@ -1531,12 +1550,33 @@
 
     els.cityInput.addEventListener("focus", renderCitySuggestions);
 
+    els.cityInput.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const first = els.citySuggestions.classList.contains("open") && els.citySuggestions.querySelector(".suggestion-item");
+      if (first && first.dataset.value) {
+        els.cityInput.value = first.dataset.value;
+        state.cityQuery = first.dataset.value;
+        state.userCoords = null;
+        state.visibleCount = 30;
+      }
+      committedCity = els.cityInput.value.trim();
+      closeCitySuggestions();
+      render();
+      els.cityInput.blur();
+      setTimeout(() => {
+        closeCitySuggestions();
+        els.cityInput.blur();
+      }, 0);
+    });
+
     els.cityClear.addEventListener("click", () => {
+      committedCity = "";
       els.cityInput.value = "";
       state.cityQuery = "";
       state.userCoords = null;
       state.visibleCount = 30;
-      els.citySuggestions.classList.remove("open");
+      closeCitySuggestions();
       render();
       els.cityInput.focus();
     });
@@ -1547,13 +1587,15 @@
       const val = li.dataset.value;
       els.cityInput.value = val;
       state.cityQuery = val;
+      committedCity = val.trim();
       state.userCoords = null;
       state.visibleCount = 30;
-      els.citySuggestions.classList.remove("open");
+      closeCitySuggestions();
       render();
     });
 
     els.drugInput.addEventListener("input", () => {
+      committedDrug = "";
       state.drugQuery = els.drugInput.value;
       state.selectedInn = "";
       state.visibleCount = 30;
@@ -1563,13 +1605,34 @@
 
     els.drugInput.addEventListener("focus", renderDrugSuggestions);
 
+    els.drugInput.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const first = els.drugSuggestions.classList.contains("open") && els.drugSuggestions.querySelector(".suggestion-item");
+      if (first && first.dataset.inn) {
+        els.drugInput.value = first.dataset.inn;
+        state.drugQuery = first.dataset.inn;
+        state.selectedInn = first.dataset.inn;
+        state.visibleCount = 30;
+      }
+      committedDrug = els.drugInput.value.trim();
+      closeDrugSuggestions();
+      render();
+      els.drugInput.blur();
+      setTimeout(() => {
+        closeDrugSuggestions();
+        els.drugInput.blur();
+      }, 0);
+    });
+
     els.drugClear.addEventListener("click", () => {
+      committedDrug = "";
       els.drugInput.value = "";
       state.drugQuery = "";
       state.selectedInn = "";
       state.selectedPres = null;
       state.visibleCount = 30;
-      els.drugSuggestions.classList.remove("open");
+      closeDrugSuggestions();
       render();
       els.drugInput.focus();
     });
@@ -1581,8 +1644,9 @@
       els.drugInput.value = inn;
       state.drugQuery = inn;
       state.selectedInn = inn;
+      committedDrug = inn.trim();
       state.visibleCount = 30;
-      els.drugSuggestions.classList.remove("open");
+      closeDrugSuggestions();
       render();
     });
 
@@ -1652,6 +1716,7 @@
 
     els.programSelect.addEventListener("change", () => {
       state.program = els.programSelect.value;
+      state.catalogCollapsed = true;
       state.visibleCount = 30;
       render();
     });
