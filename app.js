@@ -23,12 +23,12 @@
       shareLinkBtn: "Ссылка для пациента",
       copyListBtn: "Скопировать список",
       viewList: "Список",
-      viewMap: "На карте",
+      viewMap: "На карте (Google)",
       loadMore: "Показать ещё",
       guideHeading: "Памятка для пациента перед визитом в аптеку",
       guide1Title: "Позвоните перед поездкой",
       guide1Text:
-        "Лицензия даёт право продавать препарат, но конкретной дозировки может не быть в момент обращения. Многие аптеки привозят лекарство со склада под ваш рецепт за 1–2 дня.",
+        "Лицензия даёт право продавать препарат, но наличие конкретной формы выпуска (таблетки, ампулы, пластырь и т. п.) и нужной дозировки обязательно уточняйте по телефону аптеки. При отсутствии многие аптеки заказывают лекарство со склада под ваш рецепт за 1–2 дня.",
       guide2Title: "Срок действия е-рецепта — 10 дней",
       guide2Text:
         "Электронный рецепт на наркотические и психотропные препараты действует 10 календарных дней с даты выписки. Если просрочить — понадобится новый рецепт врача.",
@@ -54,10 +54,11 @@
       licenseVerified: "Есть в реестре НСЗУ",
       innsLabel: "Отпускали за 90 дн.:",
       btnCall: "Позвонить",
-      btnRoute: "Маршрут",
+      btnRoute: "Построить маршрут",
+      btnRouteGoogle: "Построить маршрут (Google Maps)",
       btnCopyOne: "Скопировать для пациента",
       noPhone: "Телефон не указан",
-      catalogTitleInn: (inn) => `Зарегистрированные препараты в Украине (ДРЛЗ) — ${inn}`,
+      catalogTitleInn: (inn) => `Зарегистрированные в Украине препараты с действующим веществом «${inn}»`,
       catalogTitlePalliative: "Опиоиды по программе «Доступні ліки» (МОЗ)",
       catalogHide: "Свернуть",
       catalogShow: (n) => `Показать формы (${n})`,
@@ -92,15 +93,20 @@
       geoBanner: "Показаны ближайшие лицензированные аптеки от вашего текущего местоположения.",
       geoDenied: "Не удалось получить геолокацию. Введите название города или области вручную.",
       geoSearching: "Определяем местоположение...",
-      toastCopiedCard: "Контакты аптеки скопированы — можно отправить пациенту",
-      toastCopiedList: "Список аптек скопирован для отправки пациенту",
+      toastCopiedCard: "Контакты аптеки и памятка скопированы для пациента",
+      toastCopiedList: "Список аптек и памятка скопированы для пациента",
       toastCopiedLink: "Ссылка на результаты поиска скопирована",
       toastNothingToCopy: "Нет аптек для копирования",
       copyHeaderSingle: "Аптека с лицензией на психотропные/наркотические препараты (е-рецепт):",
       copyHeaderList: (city, drug) =>
         `Аптеки с лицензией на психотропные/наркотические препараты (е-рецепт)${city ? ` — ${city}` : ""}${drug ? ` (${drug})` : ""}:`,
-      copyFooter:
-        "Перед визитом лучше позвонить и уточнить наличие нужной дозировки (или возможность заказать со склада). Срок действия е-рецепта — 10 дней; нужен номер рецепта и код погашения из SMS.",
+      copyFooter: [
+        "Памятка перед визитом в аптеку:",
+        "• Обязательно позвоните в аптеку заранее и уточните наличие конкретной формы выпуска (таблетки, ампулы, пластырь и т. п.) и нужной дозировки. Если сейчас нет в наличии — уточните возможность заказать со склада за 1–2 дня.",
+        "• Срок действия е-рецепта на психотропные/наркотические препараты — 10 календарных дней с даты выписки (после окончания срока нужен новый рецепт врача).",
+        "• Возьмите с собой номер е-рецепта и 4-значный код погашения из SMS (или распечатанную памятку). Выкупить лекарство может как сам пациент, так и родственник; допускается частичный отпуск.",
+        "• Бесплатная горячая линия НСЗУ (если возникнут вопросы в аптеке): 16-77.",
+      ].join("\n"),
       suggestionOblast: "Область",
       suggestionCity: "Населённый пункт",
       suggestionNearbyCity: "Ближайшие аптеки рядом",
@@ -127,12 +133,12 @@
       shareLinkBtn: "Посилання для пацієнта",
       copyListBtn: "Скопіювати список",
       viewList: "Список",
-      viewMap: "На мапі",
+      viewMap: "На мапі (Google)",
       loadMore: "Показати ще",
       guideHeading: "Пам'ятка для пацієнта перед візитом до аптеки",
       guide1Title: "Зателефонуйте перед поїздкою",
       guide1Text:
-        "Ліцензія дає право продавати препарат, але потрібного дозування може не бути в момент звернення. Багато аптек замовляють ліки зі складу під ваш рецепт за 1–2 дні.",
+        "Ліцензія дає право продавати препарат, але наявність конкретної форми випуску (таблетки, ампули, пластир тощо) та потрібного дозування обов’язково уточнюйте за телефоном аптеки. За відсутності багато аптек замовляють ліки зі складу під ваш рецепт за 1–2 дні.",
       guide2Title: "Строк дії е-рецепта — 10 днів",
       guide2Text:
         "Електронний рецепт на наркотичні та психотропні препарати діє 10 календарних днів з дати виписки. Після завершення строку потрібен новий рецепт лікаря.",
@@ -158,10 +164,11 @@
       licenseVerified: "Є в реєстрі НСЗУ",
       innsLabel: "Відпускали за 90 дн.:",
       btnCall: "Зателефонувати",
-      btnRoute: "Маршрут",
+      btnRoute: "Прокласти маршрут",
+      btnRouteGoogle: "Прокласти маршрут (Google Maps)",
       btnCopyOne: "Скопіювати для пацієнта",
       noPhone: "Телефон не вказано",
-      catalogTitleInn: (inn) => `Зареєстровані препарати в Україні (ДРЛЗ) — ${inn}`,
+      catalogTitleInn: (inn) => `Зареєстровані в Україні препарати з діючою речовиною «${inn}»`,
       catalogTitlePalliative: "Опіоїди за програмою «Доступні ліки» (МОЗ)",
       catalogHide: "Згорнути",
       catalogShow: (n) => `Показати форми (${n})`,
@@ -196,15 +203,20 @@
       geoBanner: "Показано найближчі ліцензовані аптеки від вашого поточного місцезнаходження.",
       geoDenied: "Не вдалося отримати геолокацію. Введіть назву міста або області вручну.",
       geoSearching: "Визначаємо місцезнаходження...",
-      toastCopiedCard: "Контакти аптеки скопійовано — можна надіслати пацієнту",
-      toastCopiedList: "Список аптек скопійовано для пацієнта",
+      toastCopiedCard: "Контакти аптеки та пам’ятку скопійовано для пацієнта",
+      toastCopiedList: "Список аптек і пам’ятку скопійовано для пацієнта",
       toastCopiedLink: "Посилання на результати пошуку скопійовано",
       toastNothingToCopy: "Немає аптек для копіювання",
       copyHeaderSingle: "Аптека з ліцензією на психотропні/наркотичні препарати (е-рецепт):",
       copyHeaderList: (city, drug) =>
         `Аптеки з ліцензією на психотропні/наркотичні препарати (е-рецепт)${city ? ` — ${city}` : ""}${drug ? ` (${drug})` : ""}:`,
-      copyFooter:
-        "Перед візитом краще зателефонувати та уточнити наявність потрібного дозування (або можливість замовити зі складу). Строк дії е-рецепта — 10 днів; потрібен номер рецепта і код погашення з SMS.",
+      copyFooter: [
+        "Пам’ятка перед візитом до аптеки:",
+        "• Обов’язково зателефонуйте в аптеку заздалегідь та уточніть наявність конкретної форми випуску (таблетки, ампули, пластир тощо) і потрібного дозування. Якщо зараз немає — уточніть можливість замовити зі складу за 1–2 дні.",
+        "• Строк дії е-рецепта на психотропні/наркотичні препарати — 10 календарних днів з дати виписки (після завершення строку потрібен новий рецепт лікаря).",
+        "• Візьміть із собою номер е-рецепта та 4-значний код погашення з SMS (або роздруковану пам’ятку). Викупити ліки може як сам пацієнт, так і родич; дозволено частковий відпуск.",
+        "• Безкоштовна гаряча лінія НСЗУ (якщо виникнуть запитання в аптеці): 16-77.",
+      ].join("\n"),
       suggestionOblast: "Область",
       suggestionCity: "Населений пункт",
       suggestionNearbyCity: "Найближчі аптеки поруч",
@@ -386,7 +398,7 @@
     selectedInn: "",
     lastCatalogInn: "",
     catalogFormFilter: "all",
-    catalogCollapsed: false,
+    catalogCollapsed: true,
     selectedPres: null,
     program: "retail",
     activeOnly: false,
@@ -395,6 +407,7 @@
     visibleCount: 30,
     lastRendered: [],
     map: null,
+    tileLayer: null,
     markersLayer: null,
   };
 
@@ -588,6 +601,10 @@
         node.setAttribute("placeholder", t(key));
       }
     });
+
+    if (state.map) {
+      applyGoogleTileLayer();
+    }
 
     if (state.data) {
       const m = state.data.meta;
@@ -977,6 +994,7 @@
     if (state.lastCatalogInn !== ctx.key) {
       state.lastCatalogInn = ctx.key;
       state.catalogFormFilter = "all";
+      state.catalogCollapsed = true;
       state.selectedPres = null;
     }
 
@@ -1091,6 +1109,13 @@
     els.catalogPanel.classList.add("visible");
   }
 
+  function buildGoogleRouteUrl(p) {
+    if (p && p.lat && p.lng) {
+      return `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+    }
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((p && p.address) || "")}`;
+  }
+
   function formatCopyMessageForCard(p, resolvedInn) {
     const isUk = state.lang === "uk";
     const lines = [
@@ -1107,9 +1132,7 @@
     if (p.website) {
       lines.push(`${isUk ? "Сайт" : "Сайт"}: ${p.website}`);
     }
-    if (p.lat && p.lng) {
-      lines.push(`Карта: https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`);
-    }
+    lines.push(`Маршрут (Google Maps): ${buildGoogleRouteUrl(p)}`);
     if (state.selectedPres) {
       lines.push(`${isUk ? "Препарат" : "Препарат"}: ${formatPresentationLabel(state.selectedPres)}`);
       if (state.selectedPres.reimb && state.selectedPres.reimb.length) {
@@ -1143,6 +1166,7 @@
       lines.push(`   ${formatTitleCase(p.address)}`);
       if (p.phone) lines.push(`   Тел.: ${p.phone}`);
       if (p.hours) lines.push(`   ${isUk ? "Графік" : "График"}: ${p.hours}`);
+      lines.push(`   Маршрут: ${buildGoogleRouteUrl(p)}`);
       lines.push("");
     });
     lines.push(t("copyFooter"));
@@ -1183,10 +1207,7 @@
             ? `<span class="status-badge distance-badge">${escapeHtml(t("distanceKm", p.distanceKm))}</span>`
             : "";
 
-        const mapsUrl =
-          p.lat && p.lng
-            ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`
-            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}`;
+        const routeUrl = buildGoogleRouteUrl(p);
 
         const phoneHtml = p.phone
           ? `<a class="pharmacy-phone-link" href="tel:${escapeHtml(p.phone)}">
@@ -1269,7 +1290,7 @@
                   ? `<a class="btn btn-primary btn-sm" href="tel:${escapeHtml(p.phone)}">${escapeHtml(t("btnCall"))}</a>`
                   : ""
               }
-              <a class="btn btn-secondary btn-sm" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("btnRoute"))}</a>
+              <a class="btn btn-secondary btn-sm" href="${routeUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("btnRoute"))}</a>
               <button type="button" class="btn btn-secondary btn-sm copy-card-btn" data-id="${p.id}">${escapeHtml(t("btnCopyOne"))}</button>
             </div>
           </article>
@@ -1287,15 +1308,27 @@
     }
   }
 
-  // Интерактивная карта Leaflet
-  function ensureMap() {
-    if (state.map || typeof window.L === "undefined") return;
-    state.map = L.map("pharmacy-map", { scrollWheelZoom: false }).setView([49.0, 31.4], 6);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap",
-      maxZoom: 18,
+  // Интерактивная карта Google Maps
+  function applyGoogleTileLayer() {
+    if (!state.map) return;
+    if (state.tileLayer) {
+      state.map.removeLayer(state.tileLayer);
+    }
+    const gHl = state.lang === "uk" ? "uk" : "ru";
+    state.tileLayer = L.tileLayer(`https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=${gHl}`, {
+      subdomains: ["0", "1", "2", "3"],
+      attribution: "&copy; Google Maps",
+      maxZoom: 20,
     }).addTo(state.map);
-    state.markersLayer = L.layerGroup().addTo(state.map);
+  }
+
+  function ensureMap() {
+    if (typeof window.L === "undefined") return;
+    if (!state.map) {
+      state.map = L.map("pharmacy-map", { scrollWheelZoom: false }).setView([49.0, 31.4], 6);
+      applyGoogleTileLayer();
+      state.markersLayer = L.layerGroup().addTo(state.map);
+    }
   }
 
   function updateMap(results) {
@@ -1315,16 +1348,16 @@
         color: "#ffffff",
         weight: 2,
         opacity: 1,
-        fillOpacity: 0.92,
+        fillOpacity: 0.94,
       });
-      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+      const routeUrl = buildGoogleRouteUrl(p);
       marker.bindPopup(`
-        <div style="font-family:Manrope,sans-serif;max-width:250px;line-height:1.4">
+        <div style="font-family:Manrope,sans-serif;max-width:250px;line-height:1.45">
           <strong style="font-size:14px">${escapeHtml(p.name)}</strong><br/>
           <span style="color:#4a5e5a;font-size:12px">${escapeHtml(formatTitleCase(p.address))}</span><br/>
           ${p.hours ? `<span style="color:#4a5e5a;font-size:11.5px;display:inline-block;margin-top:3px">${escapeHtml(p.hours)}</span><br/>` : ""}
           ${p.phone ? `<a href="tel:${escapeHtml(p.phone)}" style="font-weight:700;color:#0e6258;display:inline-block;margin-top:6px">${escapeHtml(formatPhone(p.phone))}</a><br/>` : ""}
-          <a href="${mapsUrl}" target="_blank" rel="noopener" style="font-size:12px;color:#0e6258;display:inline-block;margin-top:4px">${escapeHtml(t("btnRoute"))} &rarr;</a>
+          <a href="${routeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:7px;padding:5px 10px;border-radius:6px;background:#0e6258;color:#ffffff;font-size:12px;font-weight:600;text-decoration:none">${escapeHtml(t("btnRouteGoogle"))} &rarr;</a>
         </div>
       `);
       marker.addTo(state.markersLayer);
@@ -1334,7 +1367,7 @@
     setTimeout(() => {
       state.map.invalidateSize();
       if (bounds.length === 1) {
-        state.map.setView(bounds[0], 14);
+        state.map.setView(bounds[0], 15);
       } else if (bounds.length > 1) {
         state.map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
       }
