@@ -1,9 +1,9 @@
-name: Update NHSU & DLS Pharmacy Data
+name: Daily Update NHSU, DLS, DRLZ & Reimbursement Data
 
 on:
   schedule:
-    # Каждый понедельник в 05:00 UTC (07:00 по Киеву)
-    - cron: "0 5 * * 1"
+    # Ежедневно в 05:00 UTC (07:00 по Киеву)
+    - cron: "0 5 * * *"
   workflow_dispatch:
 
 permissions:

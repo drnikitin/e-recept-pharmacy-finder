@@ -36,7 +36,7 @@
       guide3Text:
         "Номер е-рецепта и 4-значный код погашения из SMS (или распечатанную памятку). Выкупить лекарство может как сам пациент, так и его родственник. Допускается частичный отпуск.",
       footerSources:
-        "Источники данных: открытые реестры НСЗУ (Електронна карта місць відпуску за е-Рецептом) и Держлікслужби / Укрфармагентства (data.gov.ua). Горячая линия НСЗУ: <strong>16-77</strong>.",
+        "Источники данных: открытые реестры НСЗУ, Держлікслужби, ДРЛЗ (drlz.com.ua) и перечень реимбурсации МОЗ «Доступні ліки». Обновляется ежедневно. Горячая линия НСЗУ: <strong>16-77</strong>.",
       dataFreshness: (nhsu, dls) => `НСЗУ: ${nhsu || "актуально"} · ДЛС: ${dls || "актуально"}`,
       footerStats: (total, retail) => `В базе: ${total} отделений (${retail} по программе психотропных/наркотических ЛС)`,
       loading: "Загрузка базы аптек...",
@@ -46,6 +46,9 @@
       statusInactive: "Лицензия есть · 0 отпусков за 90 дн.",
       distanceKm: (km) => `${km < 10 ? km.toFixed(1) : Math.round(km)} км`,
       lastDispensed: (date) => `Последний отпуск: ${date}`,
+      innHighlight: (inn, cnt, last) =>
+        `По препарату <strong>«${escapeHtml(inn)}»</strong>: <strong>${cnt}</strong> ${pluralRu(cnt, "рецепт", "рецепта", "рецептов")} за 90 дн.${last ? ` · последний отпуск ${escapeHtml(last)}` : ""}`,
+      weekendOpen: "Работает в выходные",
       licenseValid: (exp) => `Лицензия ДЛС до ${exp}`,
       licenseExtended: "Лицензия ДЛС (продлена на время военного положения)",
       licenseVerified: "Есть в реестре НСЗУ",
@@ -54,6 +57,29 @@
       btnRoute: "Маршрут",
       btnCopyOne: "Скопировать для пациента",
       noPhone: "Телефон не указан",
+      catalogTitleInn: (inn) => `Зарегистрированные препараты в Украине (ДРЛЗ) — ${inn}`,
+      catalogTitlePalliative: "Опиоиды по программе «Доступні ліки» (МОЗ)",
+      catalogHide: "Свернуть",
+      catalogShow: (n) => `Показать формы (${n})`,
+      catalogAllForms: "Все формы",
+      catalogReimbOnly: "«Доступні ліки»",
+      catalogSelectedHint: (label) => `Выбрано для сообщения пациенту: <strong>${escapeHtml(label)}</strong>`,
+      catalogClearSel: "Сбросить",
+      catalogClickHint: "Нажмите на нужную форму/дозировку, чтобы добавить её в сообщение для пациента.",
+      catalogNote:
+        "Справочник ДРЛЗ показывает официально зарегистрированные в Украине торговые названия, формы и дозировки. База НСЗУ фиксирует отпуск по действующему веществу (МНН) без разбивки на формы — наличие конкретной дозировки уточняйте по телефону.",
+      reimbFree: "Безоплатно («Доступні ліки»)",
+      reimbCopay: (copay) => `Доплата ${copay} грн («Доступні ліки»)`,
+      reimbRetail: (retail) => `розн. ${retail} грн`,
+      formGroups: {
+        tablets: "Таблетки",
+        injections: "Ампулы / инъекции",
+        patches: "Пластыри",
+        capsules: "Капсулы",
+        oral_solution: "Раствор оральный",
+        spray: "Спрей",
+        other: "Другие формы",
+      },
       emptyTitle: "По вашему запросу аптек не найдено",
       emptyDesc:
         "Попробуйте указать областной центр, убрать фильтр по конкретному препарату или позвонить на бесплатную горячую линию НСЗУ 16-77.",
@@ -114,7 +140,7 @@
       guide3Text:
         "Номер е-рецепта і 4-значний код погашення з SMS (або роздруковану пам'ятку). Забрати ліки може як сам пацієнт, так і родич. Дозволено частковий відпуск.",
       footerSources:
-        "Джерела даних: відкриті реєстри НСЗУ (Електронна карта місць відпуску за е-Рецептом) та Держлікслужби / Укрфармагентства (data.gov.ua). Гаряча лінія НСЗУ: <strong>16-77</strong>.",
+        "Джерела даних: відкриті реєстри НСЗУ, Держлікслужби, ДРЛЗ (drlz.com.ua) та перелік реімбурсації МОЗ «Доступні ліки». Оновлюється щодня. Гаряча лінія НСЗУ: <strong>16-77</strong>.",
       dataFreshness: (nhsu, dls) => `НСЗУ: ${nhsu || "актуально"} · ДЛС: ${dls || "актуально"}`,
       footerStats: (total, retail) => `У базі: ${total} відділень (${retail} за програмою психотропних/наркотичних ЛЗ)`,
       loading: "Завантаження бази аптек...",
@@ -124,6 +150,9 @@
       statusInactive: "Ліцензія є · 0 відпусків за 90 дн.",
       distanceKm: (km) => `${km < 10 ? km.toFixed(1) : Math.round(km)} км`,
       lastDispensed: (date) => `Останній відпуск: ${date}`,
+      innHighlight: (inn, cnt, last) =>
+        `За речовиною <strong>«${escapeHtml(inn)}»</strong>: <strong>${cnt}</strong> ${pluralUk(cnt, "рецепт", "рецепти", "рецептів")} за 90 дн.${last ? ` · останній відпуск ${escapeHtml(last)}` : ""}`,
+      weekendOpen: "Працює у вихідні",
       licenseValid: (exp) => `Ліцензія ДЛС до ${exp}`,
       licenseExtended: "Ліцензія ДЛС (продовжена на час воєнного стану)",
       licenseVerified: "Є в реєстрі НСЗУ",
@@ -132,6 +161,29 @@
       btnRoute: "Маршрут",
       btnCopyOne: "Скопіювати для пацієнта",
       noPhone: "Телефон не вказано",
+      catalogTitleInn: (inn) => `Зареєстровані препарати в Україні (ДРЛЗ) — ${inn}`,
+      catalogTitlePalliative: "Опіоїди за програмою «Доступні ліки» (МОЗ)",
+      catalogHide: "Згорнути",
+      catalogShow: (n) => `Показати форми (${n})`,
+      catalogAllForms: "Усі форми",
+      catalogReimbOnly: "«Доступні ліки»",
+      catalogSelectedHint: (label) => `Обрано для повідомлення пацієнту: <strong>${escapeHtml(label)}</strong>`,
+      catalogClearSel: "Скинути",
+      catalogClickHint: "Натисніть на потрібну форму/дозування, щоб додати її в повідомлення для пацієнта.",
+      catalogNote:
+        "Довідник ДРЛЗ показує офіційно зареєстровані в Україні торговельні назви, форми та дозування. База НСЗУ фіксує відпуск за діючою речовиною (МНН) без поділу на форми — наявність конкретного дозування уточнюйте телефоном.",
+      reimbFree: "Безоплатно («Доступні ліки»)",
+      reimbCopay: (copay) => `Доплата ${copay} грн («Доступні ліки»)`,
+      reimbRetail: (retail) => `роздр. ${retail} грн`,
+      formGroups: {
+        tablets: "Таблетки",
+        injections: "Ампули / ін'єкції",
+        patches: "Пластирі",
+        capsules: "Капсули",
+        oral_solution: "Розчин оральний",
+        spray: "Спрей",
+        other: "Інші форми",
+      },
       emptyTitle: "За вашим запитом аптек не знайдено",
       emptyDesc:
         "Спробуйте вказати обласний центр, зняти фільтр за конкретним препаратом або зателефонувати на безкоштовну гарячу лінію НСЗУ 16-77.",
@@ -327,10 +379,15 @@
     data: null,
     pharmacies: [],
     innsMeta: [],
+    drugCatalog: {},
     cityIndex: [],
     cityQuery: "",
     drugQuery: "",
     selectedInn: "",
+    lastCatalogInn: "",
+    catalogFormFilter: "all",
+    catalogCollapsed: false,
+    selectedPres: null,
     program: "retail",
     activeOnly: false,
     view: "list",
@@ -356,6 +413,7 @@
     copyLinkBtn: document.getElementById("copy-link-btn"),
     copyListBtn: document.getElementById("copy-list-btn"),
     resultsSummary: document.getElementById("results-summary"),
+    catalogPanel: document.getElementById("drug-catalog-panel"),
     noticeBanner: document.getElementById("notice-banner"),
     mapWrapper: document.getElementById("map-wrapper"),
     cardsList: document.getElementById("cards-list"),
@@ -625,28 +683,67 @@
     state.cityIndex = index;
   }
 
-  // Сопоставление введённого препарата (торговое название / МНН) с МНН из базы НСЗУ
+  // Сопоставление введённого препарата (торговое название / МНН / с дозировкой) с МНН из базы НСЗУ
   function resolveDrugInn(rawQuery) {
     const q = normalizeText(rawQuery);
     if (!q) return "";
     const qPhon = phoneticKey(q);
+    // Также пробуем первое слово, если ввели например «сибазон 5 мг» или «сибазон ампули»
+    const firstWord = qPhon.split(" ")[0] || "";
 
-    for (const item of state.innsMeta) {
-      if (item.inn === q || phoneticKey(item.inn) === qPhon) return item.inn;
-      for (const syn of item.synonyms || []) {
-        if (syn === q || phoneticKey(syn) === qPhon) return item.inn;
-      }
-    }
-    // Частичное совпадение (если ввели начало слова, напр. "сибаз" или "ксан")
-    if (qPhon.length >= 3) {
+    const matchCandidate = (cand) => {
+      if (!cand) return "";
       for (const item of state.innsMeta) {
-        if (phoneticKey(item.inn).includes(qPhon)) return item.inn;
+        if (item.inn === cand || phoneticKey(item.inn) === cand) return item.inn;
         for (const syn of item.synonyms || []) {
-          if (phoneticKey(syn).includes(qPhon)) return item.inn;
+          if (syn === cand || phoneticKey(syn) === cand) return item.inn;
         }
       }
+      if (cand.length >= 3) {
+        for (const item of state.innsMeta) {
+          if (phoneticKey(item.inn).includes(cand)) return item.inn;
+          for (const syn of item.synonyms || []) {
+            if (phoneticKey(syn).includes(cand)) return item.inn;
+          }
+        }
+      }
+      return "";
+    };
+
+    return matchCandidate(qPhon) || (firstWord !== qPhon ? matchCandidate(firstWord) : "");
+  }
+
+  function getInnStat(p, inn) {
+    if (!inn || !p) return null;
+    if (p.inn_stats && p.inn_stats[inn]) return p.inn_stats[inn];
+    if (Array.isArray(p.inns) && p.inns.includes(inn)) return { cnt: 0, last: p.last_date || null };
+    return null;
+  }
+
+  function formatUah(num) {
+    if (typeof num !== "number" || Number.isNaN(num)) return "";
+    return num.toFixed(2).replace(".", ",");
+  }
+
+  function formatWebsiteDomain(url) {
+    if (!url) return "";
+    return url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/.*$/, "");
+  }
+
+  function formatReimbShort(reimbArr) {
+    if (!Array.isArray(reimbArr) || !reimbArr.length) return "";
+    const freePacks = reimbArr.filter((r) => r.free);
+    if (freePacks.length) {
+      const qtys = freePacks.map((r) => `№${r.qty}`).filter((v, i, a) => a.indexOf(v) === i).join(", ");
+      return `${t("reimbFree")}${qtys ? ` (${qtys})` : ""}`;
     }
-    return "";
+    const best = reimbArr[0];
+    return `${t("reimbCopay", formatUah(best.copay))} (№${best.qty}, ${t("reimbRetail", formatUah(best.retail))})`;
+  }
+
+  function formatPresentationLabel(pres) {
+    if (!pres) return "";
+    return [pres.brand, pres.form, pres.dosage].filter(Boolean).join(" · ");
   }
 
   function matchesProgram(p) {
@@ -664,7 +761,7 @@
     return p.cnt90 || 0;
   }
 
-  // Основная фильтрация с умным фолбэком по расстоянию / области
+  // Основная фильтрация с умным фолбэком по расстоянию / области и сортировкой по выбранному МНН
   function computeResults() {
     const basePool = state.pharmacies.filter((p) => {
       if (!matchesProgram(p)) return false;
@@ -680,6 +777,7 @@
     let noticeHtml = "";
     let scopeLabel = "";
     let results = [];
+    let preserveOrder = false;
 
     // 1. Геолокация (если активна и город не задан)
     if (state.userCoords && !rawCity) {
@@ -698,7 +796,6 @@
 
     // 2. Поиск по городу / области / улице
     if (rawCity) {
-      // Проверяем точное совпадение с городом/областью из индекса
       const exactCityObj =
         state.cityIndex.find((x) => x.type !== "oblast" && x.key === phonCity) ||
         state.cityIndex.find((x) => x.type === "oblast" && (x.key === phonCity || phoneticKey(x.label) === phonCity));
@@ -724,7 +821,6 @@
         matchedOblast = exactCityObj.oblast;
         matchedCityCoords = { lat: exactCityObj.lat, lng: exactCityObj.lng };
       } else {
-        // Сначала пробуем совпадение по городу/области/громаде (чтобы "Малин" не ловил "вул. Малиновського")
         const cityPrefMatches = basePool.filter(
           (p) =>
             phoneticKey(p.city).startsWith(phonCity) ||
@@ -735,7 +831,6 @@
           locationMatches = cityPrefMatches;
           scopeLabel = rawCity;
         } else {
-          // Если по городам не найдено — пробуем подстроку в городе/адресе/названии аптеки
           locationMatches = basePool.filter(
             (p) =>
               phoneticKey(p.city).includes(phonCity) ||
@@ -748,16 +843,14 @@
         }
       }
 
-      // Применяем фильтр по препарату (МНН)
       if (resolvedInn) {
         const drugMatches = locationMatches.filter((p) => p.inns.includes(resolvedInn));
 
         if (drugMatches.length > 0) {
           results = drugMatches;
         } else if (locationMatches.length > 0) {
-          // В городе есть лицензированные аптеки, но именно это МНН за 90 дней не отмечено:
-          // показываем местные аптеки + ближайшие, где это МНН отпускалось!
           noticeHtml = t("fallbackDrugInCity", scopeLabel || rawCity, resolvedInn);
+          preserveOrder = true;
           const refLat = matchedCityCoords ? matchedCityCoords.lat : locationMatches[0].lat;
           const refLng = matchedCityCoords ? matchedCityCoords.lng : locationMatches[0].lng;
 
@@ -775,7 +868,6 @@
           }
           results = [...locationMatches, ...nearbyWithDrug];
         } else if (matchedCityCoords) {
-          // В городке вообще нет аптек — ищем ближайшие с этим МНН по расстоянию
           const poolWithDrug = basePool.filter((p) => p.inns.includes(resolvedInn) && p.lat && p.lng);
           const nearest = poolWithDrug
             .map((p) => ({
@@ -785,16 +877,15 @@
             .sort((a, b) => a.distanceKm - b.distanceKm)
             .slice(0, 15);
           results = nearest;
+          preserveOrder = true;
           if (nearest.length > 0) {
             noticeHtml = t("fallbackNearest", scopeLabel || rawCity, nearest.length);
           }
         }
       } else {
-        // Препарат не указан
         if (locationMatches.length > 0) {
           results = locationMatches;
         } else if (matchedCityCoords) {
-          // Умный фолбэк: ближайшие лицензированные аптеки по координатам!
           const nearest = basePool
             .filter((p) => p.lat && p.lng)
             .map((p) => ({
@@ -804,6 +895,7 @@
             .sort((a, b) => a.distanceKm - b.distanceKm)
             .slice(0, 15);
           results = nearest;
+          preserveOrder = true;
           if (nearest.length > 0) {
             noticeHtml = t("fallbackNearest", scopeLabel || rawCity, nearest.length);
           }
@@ -816,19 +908,20 @@
         }
       }
     } else {
-      // Город не введён — показываем по всей Украине (с фильтром по препарату, если указан)
       results = resolvedInn ? basePool.filter((p) => p.inns.includes(resolvedInn)) : basePool;
     }
 
-    // Если расстояние уже задано на всех элементах, сохраняем сортировку по расстоянию,
-    // иначе сортируем: активные выше -> больше отпусков -> алфавит.
-    const allHaveDist = results.length > 0 && results.every((r) => typeof r.distanceKm === "number");
-    if (!allHaveDist && !noticeHtml.includes("fallbackDrugInCity")) {
+    if (!preserveOrder) {
       results = [...results].sort((a, b) => {
-        const aLocal = typeof a.distanceKm !== "number" ? 0 : 1;
-        const bLocal = typeof b.distanceKm !== "number" ? 0 : 1;
-        if (aLocal !== bLocal) return aLocal - bLocal;
-        if (aLocal === 1) return a.distanceKm - b.distanceKm;
+        if (resolvedInn) {
+          const sa = getInnStat(a, resolvedInn);
+          const sb = getInnStat(b, resolvedInn);
+          if (Boolean(sa) !== Boolean(sb)) return sa ? -1 : 1;
+          if (sa && sb) {
+            if ((sb.cnt || 0) !== (sa.cnt || 0)) return (sb.cnt || 0) - (sa.cnt || 0);
+            if ((sb.last || "") !== (sa.last || "")) return (sb.last || "").localeCompare(sa.last || "");
+          }
+        }
         if (a.active !== b.active) return a.active ? -1 : 1;
         return programCount(b) - programCount(a);
       });
@@ -837,23 +930,199 @@
     return { results, noticeHtml, scopeLabel, resolvedInn };
   }
 
+  // Справочник ДРЛЗ и реимбурсации для выбранного МНН или программы «Паліативна допомога»
+  function getCatalogContext(resolvedInn) {
+    const catalog = state.drugCatalog || {};
+    if (resolvedInn && Array.isArray(catalog[resolvedInn]) && catalog[resolvedInn].length) {
+      return {
+        mode: "inn",
+        key: resolvedInn,
+        title: t("catalogTitleInn", resolvedInn),
+        items: catalog[resolvedInn].map((item, idx) => ({ ...item, _inn: resolvedInn, _idx: idx })),
+      };
+    }
+    if (!resolvedInn && state.program === "palliative") {
+      const opioidInns = new Set(["морфін", "фентаніл", "трамадол", "бупренорфін", "метадон", "оксикодон", "налбуфін"]);
+      const reimbItems = [];
+      for (const [inn, list] of Object.entries(catalog)) {
+        if (!opioidInns.has(inn) || !Array.isArray(list)) continue;
+        for (const item of list) {
+          if (item.reimb && item.reimb.length) {
+            reimbItems.push({ ...item, _inn: inn, _idx: reimbItems.length });
+          }
+        }
+      }
+      if (reimbItems.length) {
+        return {
+          mode: "palliative",
+          key: "__palliative__",
+          title: t("catalogTitlePalliative"),
+          items: reimbItems,
+        };
+      }
+    }
+    return null;
+  }
+
+  function renderDrugCatalog(resolvedInn) {
+    const ctx = getCatalogContext(resolvedInn);
+    if (!ctx) {
+      els.catalogPanel.classList.remove("visible");
+      els.catalogPanel.innerHTML = "";
+      state.lastCatalogInn = "";
+      state.selectedPres = null;
+      return;
+    }
+
+    if (state.lastCatalogInn !== ctx.key) {
+      state.lastCatalogInn = ctx.key;
+      state.catalogFormFilter = "all";
+      state.selectedPres = null;
+    }
+
+    const items = ctx.items;
+    const formCounts = {};
+    let reimbCount = 0;
+    for (const it of items) {
+      formCounts[it.form_group] = (formCounts[it.form_group] || 0) + 1;
+      if (it.reimb && it.reimb.length) reimbCount += 1;
+    }
+    const formGroups = Object.keys(formCounts);
+
+    // Если активный фильтр формы не имеет элементов, сбрасываем на all
+    if (
+      state.catalogFormFilter !== "all" &&
+      state.catalogFormFilter !== "reimb" &&
+      !formCounts[state.catalogFormFilter]
+    ) {
+      state.catalogFormFilter = "all";
+    }
+    if (state.catalogFormFilter === "reimb" && !reimbCount) {
+      state.catalogFormFilter = "all";
+    }
+
+    const filtered = items.filter((it) => {
+      if (state.catalogFormFilter === "all") return true;
+      if (state.catalogFormFilter === "reimb") return Boolean(it.reimb && it.reimb.length);
+      return it.form_group === state.catalogFormFilter;
+    });
+
+    const formNames = I18N[state.lang].formGroups;
+    const showFilters = formGroups.length > 1 || (reimbCount > 0 && reimbCount < items.length);
+    const filtersHtml = showFilters
+      ? `<div class="catalog-filters">
+           <button type="button" class="catalog-filter-btn${state.catalogFormFilter === "all" ? " active" : ""}" data-form="all">${escapeHtml(t("catalogAllForms"))} (${items.length})</button>
+           ${
+             reimbCount > 0 && reimbCount < items.length
+               ? `<button type="button" class="catalog-filter-btn reimb-chip${state.catalogFormFilter === "reimb" ? " active" : ""}" data-form="reimb">${escapeHtml(t("catalogReimbOnly"))} (${reimbCount})</button>`
+               : ""
+           }
+           ${formGroups
+             .map(
+               (fg) =>
+                 `<button type="button" class="catalog-filter-btn${state.catalogFormFilter === fg ? " active" : ""}" data-form="${escapeHtml(fg)}">${escapeHtml(formNames[fg] || fg)} (${formCounts[fg]})</button>`
+             )
+             .join("")}
+         </div>`
+      : "";
+
+    const selBarHtml = state.selectedPres
+      ? `<div class="catalog-selected-bar">
+           <span>${t("catalogSelectedHint", formatPresentationLabel(state.selectedPres))}</span>
+           <button type="button" class="catalog-selected-clear" id="catalog-clear-sel">${escapeHtml(t("catalogClearSel"))}</button>
+         </div>`
+      : `<div class="catalog-note" style="margin:0 0 10px">${escapeHtml(t("catalogClickHint"))}</div>`;
+
+    const cardsHtml = filtered
+      .map((it) => {
+        const isSel =
+          state.selectedPres &&
+          state.selectedPres.reg === it.reg &&
+          state.selectedPres.brand === it.brand &&
+          state.selectedPres.dosage === it.dosage;
+
+        let reimbHtml = "";
+        if (it.reimb && it.reimb.length) {
+          const freePacks = it.reimb.filter((r) => r.free);
+          const copayPacks = it.reimb.filter((r) => !r.free);
+          const badges = [];
+          if (freePacks.length) {
+            const qtys = freePacks.map((r) => `№${r.qty}`).filter((v, i, a) => a.indexOf(v) === i).join(", ");
+            badges.push(`<span class="reimb-badge free">${escapeHtml(t("reimbFree"))}${qtys ? ` · ${escapeHtml(qtys)}` : ""}</span>`);
+          }
+          for (const cp of copayPacks.slice(0, 2)) {
+            badges.push(
+              `<span class="reimb-badge copay">${escapeHtml(t("reimbCopay", formatUah(cp.copay)))} · №${cp.qty} (${escapeHtml(t("reimbRetail", formatUah(cp.retail)))})</span>`
+            );
+          }
+          reimbHtml = `<div class="drug-reimb-row">${badges.join("")}</div>`;
+        }
+
+        return `
+          <button type="button" class="drug-item-card${isSel ? " selected" : ""}" data-pres-idx="${it._idx}" aria-pressed="${isSel ? "true" : "false"}">
+            <div class="drug-item-top">
+              <span class="drug-item-brand">${escapeHtml(it.brand)}</span>
+              ${it.dosage ? `<span class="drug-item-dose">${escapeHtml(it.dosage)}</span>` : ""}
+            </div>
+            <div class="drug-item-meta">${escapeHtml(it.form)}${it.mfr ? ` · ${escapeHtml(it.mfr)}` : ""}</div>
+            ${reimbHtml}
+          </button>
+        `;
+      })
+      .join("");
+
+    els.catalogPanel.innerHTML = `
+      <div class="catalog-head">
+        <div class="catalog-title-wrap">
+          <h2 class="catalog-title">${escapeHtml(ctx.title)}</h2>
+          <span class="catalog-count">${items.length}</span>
+        </div>
+        <button type="button" class="catalog-toggle-btn" id="catalog-toggle-btn">
+          ${escapeHtml(state.catalogCollapsed ? t("catalogShow", items.length) : t("catalogHide"))}
+        </button>
+      </div>
+      <div class="catalog-body${state.catalogCollapsed ? " collapsed" : ""}">
+        ${filtersHtml}
+        ${selBarHtml}
+        <div class="catalog-grid">${cardsHtml}</div>
+        <p class="catalog-note">${escapeHtml(t("catalogNote"))}</p>
+      </div>
+    `;
+    els.catalogPanel.classList.add("visible");
+  }
+
   function formatCopyMessageForCard(p, resolvedInn) {
+    const isUk = state.lang === "uk";
     const lines = [
       t("copyHeaderSingle"),
       `${p.name} (${formatTitleCase(p.entity)})`,
-      `${state.lang === "uk" ? "Адреса" : "Адрес"}: ${formatTitleCase(p.address)}`,
+      `${isUk ? "Адреса" : "Адрес"}: ${formatTitleCase(p.address)}`,
     ];
     if (p.phone) {
-      lines.push(`${state.lang === "uk" ? "Телефон" : "Телефон"}: ${p.phone}`);
+      lines.push(`Телефон: ${p.phone}`);
+    }
+    if (p.hours) {
+      lines.push(`${isUk ? "Графік роботи" : "График работы"}: ${p.hours}`);
+    }
+    if (p.website) {
+      lines.push(`${isUk ? "Сайт" : "Сайт"}: ${p.website}`);
     }
     if (p.lat && p.lng) {
-      lines.push(`${state.lang === "uk" ? "Карта" : "Карта"}: https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`);
+      lines.push(`Карта: https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`);
     }
-    if (resolvedInn && p.inns.includes(resolvedInn)) {
+    if (state.selectedPres) {
+      lines.push(`${isUk ? "Препарат" : "Препарат"}: ${formatPresentationLabel(state.selectedPres)}`);
+      if (state.selectedPres.reimb && state.selectedPres.reimb.length) {
+        lines.push(`${isUk ? "Реімбурсація" : "Реимбурсация"}: ${formatReimbShort(state.selectedPres.reimb)}`);
+      }
+    }
+    const stat = resolvedInn ? getInnStat(p, resolvedInn) : null;
+    if (stat) {
+      const cntPart = stat.cnt > 0 ? ` (${stat.cnt} ${isUk ? "відпусків за 90 дн." : "отпусков за 90 дн."}${stat.last ? `, ${isUk ? "останній" : "последний"} — ${formatDateUa(stat.last)}` : ""})` : "";
       lines.push(
-        state.lang === "uk"
-          ? `За даними НСЗУ аптека відпускала «${resolvedInn}» за останні 90 днів.`
-          : `По данным НСЗУ аптека отпускала «${resolvedInn}» за последние 90 дней.`
+        isUk
+          ? `За даними НСЗУ аптека відпускала «${resolvedInn}»${cntPart}.`
+          : `По данным НСЗУ аптека отпускала «${resolvedInn}»${cntPart}.`
       );
     }
     lines.push("", t("copyFooter"));
@@ -861,13 +1130,19 @@
   }
 
   function formatCopyMessageForList(items, resolvedInn) {
+    const isUk = state.lang === "uk";
     const top = items.slice(0, 5);
-    const lines = [t("copyHeaderList", state.cityQuery.trim(), state.drugQuery.trim() || resolvedInn), ""];
+    const drugLabel = state.selectedPres ? formatPresentationLabel(state.selectedPres) : (state.drugQuery.trim() || resolvedInn);
+    const lines = [t("copyHeaderList", state.cityQuery.trim(), drugLabel), ""];
+    if (state.selectedPres && state.selectedPres.reimb && state.selectedPres.reimb.length) {
+      lines.push(`${isUk ? "Програма" : "Программа"}: ${formatReimbShort(state.selectedPres.reimb)}`, "");
+    }
     top.forEach((p, idx) => {
       const dist = typeof p.distanceKm === "number" ? ` (~${t("distanceKm", p.distanceKm)})` : "";
       lines.push(`${idx + 1}. ${p.name}${dist}`);
       lines.push(`   ${formatTitleCase(p.address)}`);
       if (p.phone) lines.push(`   Тел.: ${p.phone}`);
+      if (p.hours) lines.push(`   ${isUk ? "Графік" : "График"}: ${p.hours}`);
       lines.push("");
     });
     lines.push(t("copyFooter"));
@@ -920,6 +1195,24 @@
              </a>`
           : `<span class="pharmacy-entity">${escapeHtml(t("noPhone"))}</span>`;
 
+        const innStat = resolvedInn ? getInnStat(p, resolvedInn) : null;
+        const innHighlightHtml =
+          innStat && innStat.cnt > 0
+            ? `<div class="inn-highlight-bar">${t("innHighlight", resolvedInn, innStat.cnt, formatDateUa(innStat.last))}</div>`
+            : "";
+
+        const hoursHtml = p.hours
+          ? `<span class="meta-item">
+               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+               <span>${escapeHtml(p.hours)}</span>
+               ${p.open_weekend ? `<span class="hours-weekend">${escapeHtml(t("weekendOpen"))}</span>` : ""}
+             </span>`
+          : "";
+
+        const websiteHtml = p.website
+          ? `<span class="meta-item">· <a class="website-link" href="${escapeHtml(p.website)}" target="_blank" rel="noopener noreferrer">${escapeHtml(formatWebsiteDomain(p.website))} &#8599;</a></span>`
+          : "";
+
         const innsHtml =
           p.inns && p.inns.length
             ? `<div class="inns-row">
@@ -927,7 +1220,9 @@
                  ${p.inns
                    .map((inn) => {
                      const matched = resolvedInn && inn === resolvedInn ? " matched" : "";
-                     return `<span class="inn-tag${matched}">${escapeHtml(inn)}</span>`;
+                     const st = p.inn_stats && p.inn_stats[inn];
+                     const cntSpan = st && st.cnt > 0 ? `<span class="inn-cnt">· ${st.cnt}</span>` : "";
+                     return `<button type="button" class="inn-tag${matched}" data-inn="${escapeHtml(inn)}">${escapeHtml(inn)}${cntSpan}</button>`;
                    })
                    .join("")}
                </div>`
@@ -957,9 +1252,13 @@
               ${phoneHtml}
             </div>
 
+            ${innHighlightHtml}
+
             <div class="meta-details">
-              <span class="meta-item">${escapeHtml(renderLicenseMeta(p))}</span>
+              ${hoursHtml}
+              <span class="meta-item">${hoursHtml ? "· " : ""}${escapeHtml(renderLicenseMeta(p))}</span>
               ${p.last_date ? `<span class="meta-item">· ${escapeHtml(t("lastDispensed", formatDateUa(p.last_date)))}</span>` : ""}
+              ${websiteHtml}
             </div>
 
             ${innsHtml}
@@ -1023,6 +1322,7 @@
         <div style="font-family:Manrope,sans-serif;max-width:250px;line-height:1.4">
           <strong style="font-size:14px">${escapeHtml(p.name)}</strong><br/>
           <span style="color:#4a5e5a;font-size:12px">${escapeHtml(formatTitleCase(p.address))}</span><br/>
+          ${p.hours ? `<span style="color:#4a5e5a;font-size:11.5px;display:inline-block;margin-top:3px">${escapeHtml(p.hours)}</span><br/>` : ""}
           ${p.phone ? `<a href="tel:${escapeHtml(p.phone)}" style="font-weight:700;color:#0e6258;display:inline-block;margin-top:6px">${escapeHtml(formatPhone(p.phone))}</a><br/>` : ""}
           <a href="${mapsUrl}" target="_blank" rel="noopener" style="font-size:12px;color:#0e6258;display:inline-block;margin-top:4px">${escapeHtml(t("btnRoute"))} &rarr;</a>
         </div>
@@ -1084,6 +1384,7 @@
     }
 
     updateQuickDrugChips(resolvedInn);
+    renderDrugCatalog(resolvedInn);
     renderCards(results, resolvedInn);
     updateMap(results);
     syncUrlParams();
@@ -1233,6 +1534,7 @@
       els.drugInput.value = "";
       state.drugQuery = "";
       state.selectedInn = "";
+      state.selectedPres = null;
       state.visibleCount = 30;
       els.drugSuggestions.classList.remove("open");
       render();
@@ -1260,6 +1562,7 @@
       if (state.selectedInn === inn || resolveDrugInn(state.drugQuery) === inn) {
         state.drugQuery = "";
         state.selectedInn = "";
+        state.selectedPres = null;
         els.drugInput.value = "";
       } else {
         state.drugQuery = inn;
@@ -1268,6 +1571,50 @@
       }
       state.visibleCount = 30;
       render();
+    });
+
+    els.catalogPanel.addEventListener("click", (e) => {
+      const toggleBtn = e.target.closest("#catalog-toggle-btn");
+      if (toggleBtn) {
+        state.catalogCollapsed = !state.catalogCollapsed;
+        const resolvedInn = state.selectedInn || resolveDrugInn(state.drugQuery);
+        renderDrugCatalog(resolvedInn);
+        return;
+      }
+      const clearBtn = e.target.closest("#catalog-clear-sel");
+      if (clearBtn) {
+        state.selectedPres = null;
+        const resolvedInn = state.selectedInn || resolveDrugInn(state.drugQuery);
+        renderDrugCatalog(resolvedInn);
+        return;
+      }
+      const filterBtn = e.target.closest(".catalog-filter-btn");
+      if (filterBtn) {
+        state.catalogFormFilter = filterBtn.dataset.form || "all";
+        const resolvedInn = state.selectedInn || resolveDrugInn(state.drugQuery);
+        renderDrugCatalog(resolvedInn);
+        return;
+      }
+      const cardBtn = e.target.closest(".drug-item-card");
+      if (cardBtn) {
+        const resolvedInn = state.selectedInn || resolveDrugInn(state.drugQuery);
+        const ctx = getCatalogContext(resolvedInn);
+        if (!ctx) return;
+        const idx = Number(cardBtn.dataset.presIdx);
+        const picked = ctx.items[idx];
+        if (!picked) return;
+        if (
+          state.selectedPres &&
+          state.selectedPres.reg === picked.reg &&
+          state.selectedPres.brand === picked.brand &&
+          state.selectedPres.dosage === picked.dosage
+        ) {
+          state.selectedPres = null;
+        } else {
+          state.selectedPres = picked;
+        }
+        renderDrugCatalog(resolvedInn);
+      }
     });
 
     els.programSelect.addEventListener("change", () => {
@@ -1332,6 +1679,16 @@
     });
 
     els.cardsList.addEventListener("click", async (e) => {
+      const innBtn = e.target.closest(".inn-tag");
+      if (innBtn && innBtn.dataset.inn) {
+        const inn = innBtn.dataset.inn;
+        state.drugQuery = inn;
+        state.selectedInn = inn;
+        els.drugInput.value = inn;
+        state.visibleCount = 30;
+        render();
+        return;
+      }
       const btn = e.target.closest(".copy-card-btn");
       if (!btn) return;
       const id = Number(btn.dataset.id);
@@ -1403,6 +1760,7 @@
       state.data = await resp.json();
       state.pharmacies = state.data.pharmacies || [];
       state.innsMeta = state.data.meta.inns || [];
+      state.drugCatalog = state.data.meta.drug_catalog || {};
       buildIndexes();
       applyLanguage();
     } catch (err) {
