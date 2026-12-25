@@ -49,6 +49,7 @@
       innHighlight: (inn, cnt, last) =>
         `По препарату <strong>«${escapeHtml(inn)}»</strong>: <strong>${cnt}</strong> ${pluralRu(cnt, "рецепт", "рецепта", "рецептов")} за 90 дн.${last ? ` · последний отпуск ${escapeHtml(last)}` : ""}`,
       weekendOpen: "Работает в выходные",
+      hoursCheckPhone: "График работы уточняйте по телефону",
       licenseValid: (exp) => `Лицензия ДЛС до ${exp}`,
       licenseExtended: "Лицензия ДЛС (продлена на время военного положения)",
       licenseVerified: "Есть в реестре НСЗУ",
@@ -159,6 +160,7 @@
       innHighlight: (inn, cnt, last) =>
         `За речовиною <strong>«${escapeHtml(inn)}»</strong>: <strong>${cnt}</strong> ${pluralUk(cnt, "рецепт", "рецепти", "рецептів")} за 90 дн.${last ? ` · останній відпуск ${escapeHtml(last)}` : ""}`,
       weekendOpen: "Працює у вихідні",
+      hoursCheckPhone: "Графік роботи уточнюйте за телефоном",
       licenseValid: (exp) => `Ліцензія ДЛС до ${exp}`,
       licenseExtended: "Ліцензія ДЛС (продовжена на час воєнного стану)",
       licenseVerified: "Є в реєстрі НСЗУ",
@@ -1134,9 +1136,6 @@
     if (p.hours) {
       lines.push(`${isUk ? "Графік роботи" : "График работы"}: ${p.hours}`);
     }
-    if (p.website) {
-      lines.push(`${isUk ? "Сайт" : "Сайт"}: ${p.website}`);
-    }
     lines.push(`Маршрут (Google Maps): ${buildGoogleRouteUrl(p)}`);
     if (state.selectedPres) {
       lines.push(`${isUk ? "Препарат" : "Препарат"}: ${formatPresentationLabel(state.selectedPres)}`);
@@ -1227,17 +1226,12 @@
             ? `<div class="inn-highlight-bar">${t("innHighlight", resolvedInn, innStat.cnt, formatDateUa(innStat.last))}</div>`
             : "";
 
-        const hoursHtml = p.hours
-          ? `<span class="meta-item">
+        const hoursText = p.hours ? p.hours : t("hoursCheckPhone");
+        const hoursHtml = `<span class="meta-item">
                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-               <span>${escapeHtml(p.hours)}</span>
-               ${p.open_weekend ? `<span class="hours-weekend">${escapeHtml(t("weekendOpen"))}</span>` : ""}
-             </span>`
-          : "";
-
-        const websiteHtml = p.website
-          ? `<span class="meta-item">· <a class="website-link" href="${escapeHtml(p.website)}" target="_blank" rel="noopener noreferrer">${escapeHtml(formatWebsiteDomain(p.website))} &#8599;</a></span>`
-          : "";
+               <span>${escapeHtml(hoursText)}</span>
+               ${p.hours && p.open_weekend ? `<span class="hours-weekend">${escapeHtml(t("weekendOpen"))}</span>` : ""}
+             </span>`;
 
         const innsHtml =
           p.inns && p.inns.length
@@ -1282,9 +1276,8 @@
 
             <div class="meta-details">
               ${hoursHtml}
-              <span class="meta-item">${hoursHtml ? "· " : ""}${escapeHtml(renderLicenseMeta(p))}</span>
+              <span class="meta-item">· ${escapeHtml(renderLicenseMeta(p))}</span>
               ${p.last_date ? `<span class="meta-item">· ${escapeHtml(t("lastDispensed", formatDateUa(p.last_date)))}</span>` : ""}
-              ${websiteHtml}
             </div>
 
             ${innsHtml}
@@ -1360,7 +1353,7 @@
         <div style="font-family:Manrope,sans-serif;max-width:250px;line-height:1.45">
           <strong style="font-size:14px">${escapeHtml(p.name)}</strong><br/>
           <span style="color:#4a5e5a;font-size:12px">${escapeHtml(formatTitleCase(p.address))}</span><br/>
-          ${p.hours ? `<span style="color:#4a5e5a;font-size:11.5px;display:inline-block;margin-top:3px">${escapeHtml(p.hours)}</span><br/>` : ""}
+          <span style="color:#4a5e5a;font-size:11.5px;display:inline-block;margin-top:3px">${escapeHtml(p.hours || t("hoursCheckPhone"))}</span><br/>
           ${p.phone ? `<a href="tel:${escapeHtml(p.phone)}" style="font-weight:700;color:#0e6258;display:inline-block;margin-top:6px">${escapeHtml(formatPhone(p.phone))}</a><br/>` : ""}
           <a href="${routeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:7px;padding:5px 10px;border-radius:6px;background:#0e6258;color:#ffffff;font-size:12px;font-weight:600;text-decoration:none">${escapeHtml(t("btnRouteGoogle"))} &rarr;</a>
         </div>
